@@ -5,9 +5,11 @@ import AppLayout from '@/src/layout/CommonLayout';
 import { Card } from '@/src/components/ui/Card';
 import AuthLayout from '@/src/components/auth/Layout';
 import { ValidateToken } from '@/src/service/auth.service';
+import { useCaptions } from '@/src/hooks/useCaptions';
 
 const MagicLinkValidation = () => {
     const router = useRouter();
+    const { captions } = useCaptions();
     const [isValidating, setIsValidating] = useState(true);
     const [isValid, setIsValid] = useState(false);
 
@@ -34,23 +36,23 @@ const MagicLinkValidation = () => {
     }, [router.isReady, router.query]);
 
     return (
-        <AppLayout title="Verify">
+        <AppLayout title={captions.auth.verifyTitle}>
             <AuthLayout>
                 {isValidating ? (
                     <Card className="border-none shadow-none flex items-center justify-center">
                         <p className="text-center text-[25px] font-semibold text-crimson">
-                            Validating your magic link
-                            <span className="animate-ping">...</span>
+                            {captions.auth.verifyChecking}
                         </p>
                     </Card>
                 ) : isValid ? (
                     <Card className="border-none shadow-none flex flex-col items-center justify-center">
-                        <p className="text-center text-[25px] font-semibold text-crimson">Magic link validated successfully!</p>
-                        <Button className="mt-4" onClick={() => router.push('/dashboard')}>Go to Dashboard</Button>
+                        <p className="text-center text-[25px] font-semibold text-crimson">{captions.auth.verifySuccess}</p>
+                        <Button className="mt-4" onClick={() => router.push('/dashboard')}>{captions.auth.openDashboard}</Button>
                     </Card>
                 ) : (
                     <Card className="border-none shadow-none flex flex-col items-center justify-center">
-                        <Button className="mt-4" onClick={() => router.push('/auth/sign-in')}>Regenerate Magic Link</Button>
+                        <p role="alert" className="text-center text-sm text-red-600">{captions.auth.verifyInvalidError}</p>
+                        <Button className="mt-4" onClick={() => router.push('/auth/sign-in')}>{captions.auth.backToSignIn}</Button>
                     </Card>
                 )}
             </AuthLayout>

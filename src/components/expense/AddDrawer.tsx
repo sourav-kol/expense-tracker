@@ -19,8 +19,9 @@ import { Input } from "@/src/components/ui/Input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, SubmitHandler, SubmitErrorHandler } from "react-hook-form";
 import { z } from "zod";
-import { useEffect, useState } from "react";
-import { DefaultCategory } from "@/src/constants/appConstants";
+import { useEffect, useMemo, useState } from "react";
+import { CATEGORY_KEYS } from "@/src/constants/appConstants";
+import { useCaptions } from "@/src/hooks/useCaptions";
 import { CategoryDot } from "@/src/components/expense/CategoryTag";
 
 type Props = {
@@ -29,22 +30,23 @@ type Props = {
     toggleDrawer: () => void
 }
 
-const formSchema = z.object({
-    _id: z.string().optional(),
-    title: z.string().min(2, {
-        message: "Title cannot be empty",
-    }),
-    category: z.string().default("1"),
-    amount: z.string().min(1, {
-        message: "Amount must be a positive number",
-    }),
-    description: z.string().max(500, {
-        message: "Notes can be up to 500 characters",
-    }).optional()
-})
-
 function AddExpenseDrawer(prop: Props) {
     const { openDrawer, onFinish, toggleDrawer } = prop;
+    const { captions, categoryName } = useCaptions();
+
+    const formSchema = useMemo(() => z.object({
+        _id: z.string().optional(),
+        title: z.string().min(2, {
+            message: captions.addExpense.titleError,
+        }),
+        category: z.string().default("1"),
+        amount: z.string().min(1, {
+            message: captions.addExpense.amountError,
+        }),
+        description: z.string().max(500, {
+            message: captions.addExpense.notesError,
+        }).optional()
+    }), [captions]);
 
     const form = useForm<Expense>({
         resolver: zodResolver(formSchema)
@@ -79,7 +81,7 @@ function AddExpenseDrawer(prop: Props) {
                 <DrawerContent className="w-full md:w-1/2 h-full">
                     <div className="p-4">
                         <DrawerHeader>
-                            <h3 className="font-serif text-2xl font-semibold mb-4 text-crimson">Add Expense</h3>
+                            <h3 className="font-serif text-2xl font-semibold mb-4 text-crimson">{captions.common.addExpense}</h3>
                         </DrawerHeader>
                         <Form {...form}>
                             <FormField
@@ -87,9 +89,9 @@ function AddExpenseDrawer(prop: Props) {
                                 name="title"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Title</FormLabel>
+                                        <FormLabel>{captions.common.fieldTitle}</FormLabel>
                                         <FormControl>
-                                            <Input placeholder="Enter title" {...field} />
+                                            <Input placeholder={captions.addExpense.titlePlaceholder} {...field} />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
@@ -100,17 +102,17 @@ function AddExpenseDrawer(prop: Props) {
                                 name="category"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Category</FormLabel>
+                                        <FormLabel>{captions.common.fieldCategory}</FormLabel>
                                         <Select required={true} onValueChange={field.onChange}>
                                             <FormControl>
                                                 <SelectTrigger className="w-full">
-                                                    <SelectValue placeholder="Select a category" />
+                                                    <SelectValue placeholder={captions.addExpense.categoryPlaceholder} />
                                                 </SelectTrigger>
                                             </FormControl>
                                             <SelectContent className="bg-white">
-                                                {Object.entries(DefaultCategory).map(([value, label]) => (
+                                                {CATEGORY_KEYS.map(value => (
                                                     <SelectItem key={value} className="w-full" value={value}>
-                                                        <span className="flex items-center gap-2"><CategoryDot category={value} className="h-3 w-3 rounded-[3px]" />{label}</span>
+                                                        <span className="flex items-center gap-2"><CategoryDot category={value} className="h-3 w-3 rounded-[3px]" />{categoryName(value)}</span>
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -124,9 +126,9 @@ function AddExpenseDrawer(prop: Props) {
                                 name="amount"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Amount</FormLabel>
+                                        <FormLabel>{captions.common.fieldAmount}</FormLabel>
                                         <FormControl>
-                                            <Input type="number" placeholder="Enter amount" {...field} />
+                                            <Input type="number" placeholder={captions.addExpense.amountPlaceholder} {...field} />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
@@ -137,11 +139,11 @@ function AddExpenseDrawer(prop: Props) {
                                 name="description"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Notes <span className="font-normal text-gray-500">(optional)</span></FormLabel>
+                                        <FormLabel>{captions.common.fieldNotes} <span className="font-normal text-gray-500">{captions.addExpense.optionalHint}</span></FormLabel>
                                         <FormControl>
                                             <textarea
                                                 rows={3}
-                                                placeholder="e.g. Paid via UPI"
+                                                placeholder={captions.addExpense.notesPlaceholder}
                                                 className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
                                                 {...field}
                                                 value={field.value ?? ""}
@@ -152,8 +154,8 @@ function AddExpenseDrawer(prop: Props) {
                                 )}
                             />
                             <div className="flex space-x-2 py-8">
-                                <Button type="submit" disabled={submitDisabled} className="" onClick={onHandleSubmit}>Submit</Button>
-                                <Button variant="outline" onClick={toggleDrawer}>Cancel</Button>
+                                <Button type="submit" disabled={submitDisabled} className="" onClick={onHandleSubmit}>{captions.addExpense.save}</Button>
+                                <Button variant="outline" onClick={toggleDrawer}>{captions.common.cancel}</Button>
                             </div>
                         </Form>
                     </div>

@@ -18,6 +18,8 @@ const shortDateWithYear = new Intl.DateTimeFormat("en-US", { month: "short", day
 
 export const formatShortDay = (date: Date | string) => shortDate.format(new Date(date));
 
+export const formatShortDayWithYear = (date: Date | string) => shortDateWithYear.format(new Date(date));
+
 export const formatLastDay = (end: Date | string) => shortDate.format(new Date(new Date(end).getTime() - 1));
 
 export const formatDateRange = (start: Date | string, end: Date | string) => {

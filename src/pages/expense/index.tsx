@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import AppLayout from "@/src/layout/CommonLayout";
 import { Expense, ExpenseFilter, Paged, WeeklyExpenseSummary } from "@/src/types";
@@ -13,8 +13,11 @@ import Pagination from "@/src/components/ui/Pagination";
 import { Button } from "@/src/components/ui/Button";
 import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
 import RangeFilter from "@/src/components/expense/RangeFilter";
-import SearchFilter, { FilterSummary } from "@/src/components/expense/SearchFilter";
+import { CategoryChips, FilterSummary, SearchBox } from "@/src/components/expense/SearchFilter";
+import FilterPanel from "@/src/components/expense/FilterPanel";
 import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
+import { useCaptions } from "@/src/hooks/useCaptions";
+import { formatCaption } from "@/src/context/CaptionsContext";
 
 import {
   createColumnHelper,
@@ -25,25 +28,6 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/src/components/ui/Table"
 
 const columnHelper = createColumnHelper<Expense>();
-
-const columns = [
-  columnHelper.accessor(row => row.title, {
-    id: 'Title',
-    cell: info => <>{info.getValue()}</>
-  }),
-  columnHelper.accessor(row => row.category, {
-    id: 'Category',
-    cell: info => <CategoryTag category={info.getValue()} />
-  }),
-  columnHelper.accessor(row => row.createdDate, {
-    id: 'Created Date',
-    cell: info => <>{info.getValue()}</>
-  }),
-  columnHelper.accessor(row => row.amount, {
-    id: 'Amount',
-    cell: info => <>{info.getValue()}</>
-  }),
-]
 
 const toDisplayRows = (expenses: Expense[]): Expense[] =>
   expenses.map(item => ({
@@ -68,6 +52,30 @@ const emptyList: Paged<Expense> = { data: [], total: 0, totalAmount: 0 };
 
 export default function Expenses() {
   const router = useRouter();
+  const { captions } = useCaptions();
+
+  const columns = useMemo(() => [
+    columnHelper.accessor(row => row.title, {
+      id: 'Title',
+      header: captions.common.fieldTitle,
+      cell: info => <>{info.getValue()}</>
+    }),
+    columnHelper.accessor(row => row.category, {
+      id: 'Category',
+      header: captions.common.fieldCategory,
+      cell: info => <CategoryTag category={info.getValue()} />
+    }),
+    columnHelper.accessor(row => row.createdDate, {
+      id: 'Created Date',
+      header: captions.expenses.columnDateAdded,
+      cell: info => <>{info.getValue()}</>
+    }),
+    columnHelper.accessor(row => row.amount, {
+      id: 'Amount',
+      header: captions.common.fieldAmount,
+      cell: info => <>{info.getValue()}</>
+    }),
+  ], [captions]);
   const [now] = useState(() => new Date());
   const [expenseList, setExpenseList] = useState<Paged<Expense>>(emptyList);
   const [weeks, setWeeks] = useState<WeeklyExpenseSummary[]>([]);
@@ -169,22 +177,20 @@ export default function Expenses() {
       isLoading={isLoading}
       hasSearch={hasSearch}
       hasDates={hasDates}
-      dateMessage={groupByWeek ? "No expenses in the last 4 weeks." : "No expenses in this date range."}
+      dateMessage={groupByWeek ? captions.expenses.emptyLast4Weeks : captions.expenses.emptyRange}
       addHint={addHint}
       onClearFilters={clearFilters}
     />
   );
 
   return (
-    <AppLayout title="Expenses">
+    <AppLayout title={captions.navigation.expenses}>
       <div className="mb-3 grid grid-cols-1 gap-3 px-2">
-        <SearchFilter
-          query={query}
-          category={category}
-          onQueryChange={onQueryChange}
-          onCategoryChange={onCategoryChange}
-          dateFilter={<RangeFilter value={dateRange} onChange={onDateRangeChange} now={now} />}
-        />
+        <FilterPanel dateRange={dateRange} query={query} category={category} now={now} onClear={clearFilters}>
+          <SearchBox query={query} onQueryChange={onQueryChange} />
+          <CategoryChips category={category} onCategoryChange={onCategoryChange} />
+          <RangeFilter value={dateRange} onChange={onDateRangeChange} now={now} datesAlwaysVisible />
+        </FilterPanel>
         <FilterSummary
           count={resultCount}
           totalAmount={resultTotal}
@@ -201,7 +207,7 @@ export default function Expenses() {
             currentWeekStart={getWeekStart(now)}
             isLoading={isLoading}
             onRowClick={onRowClick}
-            emptyState={emptyState("Tap + to add your first one.")}
+            emptyState={emptyState(captions.expenses.emptyAddHintTap)}
           />
         ) : (
           <>
@@ -210,7 +216,7 @@ export default function Expenses() {
               aria-busy={isLoading}
             >
               {rows.length === 0 ? (
-                <li>{emptyState("Tap + to add your first one.")}</li>
+                <li>{emptyState(captions.expenses.emptyAddHintTap)}</li>
               ) : (
                 rows.map(row => <ExpenseListItem key={row.id} expense={row.original} onClick={onRowClick} />)
               )}
@@ -238,7 +244,7 @@ export default function Expenses() {
                   {rows.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
                       <TableCell colSpan={columns.length} className="p-0">
-                        {emptyState("Use Add expense to add your first one.")}
+                        {emptyState(formatCaption(captions.expenses.emptyAddHintButton, { button: captions.common.addExpense }))}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -281,21 +287,22 @@ type EmptyStateProps = {
 }
 
 function EmptyState({ isLoading, hasSearch, hasDates, dateMessage, addHint, onClearFilters }: EmptyStateProps) {
+  const { captions } = useCaptions();
   if (isLoading) {
-    return <p className="px-4 py-10 text-center text-sm text-gray-500">Loading expenses…</p>;
+    return <p className="px-4 py-10 text-center text-sm text-gray-500">{captions.common.loading}</p>;
   }
   if (hasSearch) {
     return (
       <div className="grid justify-items-center gap-3 px-4 py-10 text-center">
-        <p className="font-serif text-lg font-semibold text-gray-900">No expenses match</p>
-        <p className="text-sm text-gray-500">Try a different search or category.</p>
-        <Button variant="outline" className="h-11 px-5" onClick={onClearFilters}>Clear filters</Button>
+        <p className="font-serif text-lg font-semibold text-gray-900">{captions.expenses.noMatchTitle}</p>
+        <p className="text-sm text-gray-500">{captions.expenses.noMatchHint}</p>
+        <Button variant="outline" className="h-11 px-5" onClick={onClearFilters}>{captions.common.clearFilters}</Button>
       </div>
     );
   }
   return (
     <p className="px-4 py-10 text-center text-sm text-gray-500">
-      {hasDates ? dateMessage : `No expenses yet. ${addHint}`}
+      {hasDates ? dateMessage : `${captions.common.noExpensesYet} ${addHint}`}
     </p>
   );
 }
@@ -331,6 +338,7 @@ type WeekSectionsProps = {
 }
 
 function WeekSections({ weeks, currentWeekStart, isLoading, onRowClick, emptyState }: WeekSectionsProps) {
+  const { captions } = useCaptions();
   if (weeks.length === 0) {
     return (
       <div className="rounded-lg border border-gray-200 bg-white">
@@ -346,12 +354,12 @@ function WeekSections({ weeks, currentWeekStart, isLoading, onRowClick, emptySta
         const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
         const isCurrent = start.getTime() === currentWeekStart.getTime();
         return (
-          <section key={start.toISOString()} className="grid gap-1.5" aria-label={`Week of ${formatDateRange(start, end)}`}>
+          <section key={start.toISOString()} className="grid gap-1.5" aria-label={formatCaption(captions.expenses.weekAria, { range: formatDateRange(start, end) })}>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-serif text-base font-semibold text-gray-900">
                 {formatDateRange(start, end)}
                 {isCurrent && (
-                  <span className="ml-2 rounded-full bg-teal-100 px-2 py-0.5 align-middle font-sans text-[11px] font-bold text-crimson">This week</span>
+                  <span className="ml-2 rounded-full bg-teal-100 px-2 py-0.5 align-middle font-sans text-[11px] font-bold text-crimson">{captions.expenses.thisWeek}</span>
                 )}
               </h2>
               <span className="shrink-0 font-bold tabular-nums text-gray-900">{formatCurrency(week.totalAmount)}</span>

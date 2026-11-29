@@ -1,4 +1,4 @@
-import { DefaultCategory } from "@/src/constants/appConstants";
+import { CATEGORY_KEYS } from "@/src/constants/appConstants";
 
 export const MAX_SEARCH_LENGTH = 100;
 
@@ -7,7 +7,7 @@ const REGEX_SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g;
 export const escapeRegex = (text: string) => text.replace(REGEX_SPECIAL_CHARACTERS, "\\$&");
 
 export const isCategoryKey = (value: unknown): value is string =>
-    typeof value === "string" && Object.prototype.hasOwnProperty.call(DefaultCategory, value);
+    typeof value === "string" && CATEGORY_KEYS.includes(value);
 
 export type ExpenseSearchConditions = {
     title?: { $regex: string, $options: string },

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Form,
     FormControl,
@@ -16,35 +16,37 @@ import { Button } from "@/src/components/ui/Button";
 import { signIn } from "@/src/service/auth.service";
 import AuthLayout from '@/src/components/auth/Layout';
 import { useRouter } from 'next/router';
+import { useCaptions } from '@/src/hooks/useCaptions';
 
 import AppLayout from "@/src/layout/CommonLayout";
 
-const formSchema = z.object({
-    code: z.string().min(3, {
-        message: "code cannot be empty",
-    })
-});
-
 export default function SignInPage() {
     const router = useRouter();
+    const { captions } = useCaptions();
+
+    const formSchema = useMemo(() => z.object({
+        code: z.string().min(3, {
+            message: captions.auth.pinError,
+        })
+    }), [captions]);
 
     const form = useForm<SignIn>({
         resolver: zodResolver(formSchema)
     });
     const [submitDisabled, setSubmitDisabled] = useState<boolean>(false);
+    const [signInError, setSignInError] = useState<string | null>(null);
     const onFinish = (data: SignIn) => {
-        //make api call
         signIn(data).then((res: string) => {
             if (res) {
                 localStorage.setItem('token', res);
                 router.push('/dashboard');
             } else {
                 setSubmitDisabled(false);
-                //todo: show error message in toaster
+                setSignInError(captions.auth.signInFailedError);
             }
         }).catch((err: any) => {
-            // invalid PIN (401) or server error: let the user retry
             setSubmitDisabled(false);
+            setSignInError(err?.response?.status === 401 ? captions.auth.wrongPinError : captions.auth.signInFailedError);
             console.error(err);
         });
     }
@@ -57,6 +59,7 @@ export default function SignInPage() {
     };
 
     const onHandleSubmit = () => {
+        setSignInError(null);
         form.handleSubmit(onSubmit, onError)();
     }
 
@@ -70,7 +73,7 @@ export default function SignInPage() {
     }, []);
 
     return (
-        <AppLayout title="Sign In">
+        <AppLayout title={captions.auth.signIn}>
             <AuthLayout>
                 <Form {...form}>
                     <FormField
@@ -78,18 +81,21 @@ export default function SignInPage() {
                         name="code"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Enter PIN</FormLabel>
+                                <FormLabel>{captions.auth.pinLabel}</FormLabel>
                                 <FormControl>
-                                    <Input placeholder="Enter your pin" {...field} />
+                                    <Input placeholder={captions.auth.pinPlaceholder} {...field} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
                     <Button type="submit" disabled={submitDisabled} className="mt-4 w-full" onClick={onHandleSubmit}>
-                        Sign In
+                        {captions.auth.signIn}
                     </Button>
                 </Form>
+                {signInError && (
+                    <p role="alert" className="mt-3 text-sm text-red-600">{signInError}</p>
+                )}
             </AuthLayout>
         </AppLayout>
     );

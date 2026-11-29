@@ -1,5 +1,6 @@
 import { DashBoardFilter } from "@/src/types";
 import { BILLING_CONFIG } from "@/src/helper/billingHelper";
+import { CaptionSelector } from "@/src/constants/captions";
 
 export const BILLING_CYCLE_DAY = BILLING_CONFIG.billingCycleDay;
 
@@ -22,7 +23,12 @@ export const getDayRange = (now: Date, offset = 0): DashBoardFilter => ({
     endDate: new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset + 1)
 });
 
-export const getMonthRange = (now: Date, offset = 0): DashBoardFilter => ({
+export const getLifetimeRange = (now: Date): DashBoardFilter => ({
+    startDate: new Date(0),
+    endDate: getDayRange(now).endDate
+});
+
+export const getMonthRange =(now: Date, offset = 0): DashBoardFilter => ({
     startDate: new Date(now.getFullYear(), now.getMonth() + offset, 1),
     endDate: new Date(now.getFullYear(), now.getMonth() + offset + 1, 1)
 });
@@ -46,18 +52,18 @@ export const getPreviousRange = (range: DashBoardFilter): DashBoardFilter => {
 
 export type PeriodPreset = {
     id: Exclude<PeriodPresetId, "custom">,
-    label: string,
-    compareLabel: string,
+    selectLabel: CaptionSelector,
+    selectCompareLabel: CaptionSelector,
     range: (now: Date) => DashBoardFilter,
     previous: (now: Date) => DashBoardFilter,
 };
 
 export const PERIOD_PRESETS: PeriodPreset[] = [
-    { id: "today", label: "Today", compareLabel: "yesterday", range: n => getDayRange(n), previous: n => getDayRange(n, -1) },
-    { id: "billing", label: "Billing cycle", compareLabel: "last cycle", range: n => getBillingRange(n), previous: n => getBillingRange(n, -1) },
-    { id: "lastBilling", label: "Last billing cycle", compareLabel: "the cycle before", range: n => getBillingRange(n, -1), previous: n => getBillingRange(n, -2) },
-    { id: "month", label: "This month", compareLabel: "last month", range: n => getMonthRange(n), previous: n => getMonthRange(n, -1) },
-    { id: "lastMonth", label: "Last month", compareLabel: "the month before", range: n => getMonthRange(n, -1), previous: n => getMonthRange(n, -2) },
+    { id: "today", selectLabel: c => c.dashboard.presetToday, selectCompareLabel: c => c.dashboard.compareYesterday, range: n => getDayRange(n), previous: n => getDayRange(n, -1) },
+    { id: "billing", selectLabel: c => c.dashboard.presetBilling, selectCompareLabel: c => c.dashboard.compareLastCycle, range: n => getBillingRange(n), previous: n => getBillingRange(n, -1) },
+    { id: "lastBilling", selectLabel: c => c.dashboard.presetLastBilling, selectCompareLabel: c => c.dashboard.compareCycleBefore, range: n => getBillingRange(n, -1), previous: n => getBillingRange(n, -2) },
+    { id: "month", selectLabel: c => c.dashboard.presetThisMonth, selectCompareLabel: c => c.dashboard.compareLastMonth, range: n => getMonthRange(n), previous: n => getMonthRange(n, -1) },
+    { id: "lastMonth", selectLabel: c => c.dashboard.presetLastMonth, selectCompareLabel: c => c.dashboard.compareMonthBefore, range: n => getMonthRange(n, -1), previous: n => getMonthRange(n, -2) },
 ];
 
 export const DEFAULT_PERIOD: PeriodPresetId = "billing";
@@ -75,19 +81,19 @@ export type ExpenseRangePresetId = "all" | "thisWeek" | "last4Weeks";
 
 export type ExpenseRangePreset = {
     id: ExpenseRangePresetId,
-    label: string,
+    selectLabel: CaptionSelector,
     range: (now: Date) => DayRange,
     groupByWeek?: boolean,
 };
 
 export const EXPENSE_RANGE_PRESETS: ExpenseRangePreset[] = [
-    { id: "all", label: "All", range: () => ({ from: "", to: "" }) },
+    { id: "all", selectLabel: c => c.expenses.rangeAll, range: () => ({ from: "", to: "" }) },
     {
-        id: "thisWeek", label: "This week",
+        id: "thisWeek", selectLabel: c => c.expenses.thisWeek,
         range: now => ({ from: toYmd(getWeekStart(now)), to: toYmd(addDays(getWeekStart(now), 6)) })
     },
     {
-        id: "last4Weeks", label: "Last 4 weeks", groupByWeek: true,
+        id: "last4Weeks", selectLabel: c => c.expenses.rangeLast4Weeks, groupByWeek: true,
         range: now => ({ from: toYmd(addDays(getWeekStart(now), -21)), to: toYmd(addDays(getWeekStart(now), 6)) })
     },
 ];

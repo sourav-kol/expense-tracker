@@ -38,3 +38,4 @@ next-env.d.ts
 .env
 
 # *src/example.test/*
+IMPLEMENTATION_PLAN.md
