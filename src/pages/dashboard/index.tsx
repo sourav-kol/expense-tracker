@@ -2,10 +2,10 @@ import AppLayout from "@/src/layout/CommonLayout";
 import { useEffect, useMemo, useState } from "react";
 import { getDashboardChartData, getDashboardDetails, getDashboardBarChartData } from "@/src/service/dashboard.service";
 import { DonutChartData, BarChartData, DashBoardFilter } from "@/src/types";
-import { DefaultCategory } from "@/src/constants/appConstants";
 import { formatDateRange } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
-import { getCategoryColor } from "@/src/helper/generateColors";
+import { getCategoryName } from "@/src/helper/categoryHelper";
+import { CategoryDot } from "@/src/components/expense/CategoryTag";
 import {
   DEFAULT_PERIOD, PERIOD_PRESETS, PeriodPresetId,
   getCustomRange, getPreviousRange, getTimeseriesRange
@@ -162,10 +162,10 @@ function ComparisonLine({ summary, compareLabel }: { summary: Summary, compareLa
 function CategoryLegend({ data }: { data: DonutChartData[] }) {
   return (
     <ul className="grid min-w-0 gap-2 text-sm">
-      {data.map((item, i) => (
+      {data.map(item => (
         <li key={item.category} className="grid grid-cols-[10px_1fr_auto] items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: getCategoryColor(item.category, i) }} aria-hidden="true" />
-          <span className="truncate text-gray-900">{DefaultCategory[item.category] || item.category}</span>
+          <CategoryDot category={item.category} className="h-2.5 w-2.5 rounded-[3px]" />
+          <span className="truncate text-gray-900">{getCategoryName(item.category)}</span>
           <span className="font-semibold tabular-nums text-gray-900">
             {formatCurrency(item.totalAmount ?? 0)}
             <span className="ml-1 font-normal text-gray-500">{Math.round(Number(item.part))}%</span>

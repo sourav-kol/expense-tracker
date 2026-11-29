@@ -11,7 +11,8 @@ export type Expense = {
     category: Category | string, //todo: fix this
     amount: number,
     createdDate: string,
-    notes?: string
+    // Free-text notes; stored as `description` in the database.
+    description?: string
 }
 
 // Date range for listing expenses, as ISO instants. `from` is inclusive, `to` is exclusive.

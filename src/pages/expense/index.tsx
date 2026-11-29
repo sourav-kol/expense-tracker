@@ -3,7 +3,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import AppLayout from "@/src/layout/CommonLayout";
 import { Expense, ExpenseFilter, Paged, WeeklyExpenseSummary } from "@/src/types";
-import { DefaultPaginationValue, DefaultCategory, PageSizeOptions } from "@/src/constants/appConstants";
+import { DefaultPaginationValue, PageSizeOptions } from "@/src/constants/appConstants";
+import CategoryTag from "@/src/components/expense/CategoryTag";
 import { getExpenses, createExpenses, getWeeklyGroupedExpenses } from "@/src/service/expense.service";
 import { formattedDate, formatDateRange } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
@@ -31,7 +32,7 @@ const columns = [
   }),
   columnHelper.accessor(row => row.category, {
     id: 'Category',
-    cell: info => <>{info.getValue()}</>
+    cell: info => <CategoryTag category={info.getValue()} />
   }),
   columnHelper.accessor(row => row.createdDate, {
     id: 'Created Date',
@@ -43,12 +44,12 @@ const columns = [
   }),
 ]
 
-// Formats raw expenses for display: readable date and category label.
+// Formats raw expenses for display: readable date. The category id is kept so
+// <CategoryTag> can show its name and color.
 const toDisplayRows = (expenses: Expense[]): Expense[] =>
   expenses.map(item => ({
     ...item,
     createdDate: formattedDate(item.createdDate),
-    category: DefaultCategory[item.category.toString()]
   }));
 
 // Converts the picked calendar days (in the viewer's timezone) into an API filter:
@@ -265,8 +266,10 @@ function ExpenseListItem({ expense, onClick }: { expense: Expense, onClick: (e: 
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-gray-900">{expense.title}</span>
-          <span className="block truncate text-xs text-gray-500">
-            {expense.category} · {expense.createdDate}
+          <span className="flex min-w-0 items-center gap-1 text-xs text-gray-500">
+            <CategoryTag category={expense.category} className="shrink-0" />
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{expense.createdDate}</span>
           </span>
         </span>
         <span className="shrink-0 font-semibold text-gray-900 tabular-nums">{formatCurrency(Number(expense.amount))}</span>

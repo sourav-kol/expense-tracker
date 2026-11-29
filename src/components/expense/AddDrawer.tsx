@@ -22,6 +22,7 @@ import { useForm, SubmitHandler, SubmitErrorHandler } from "react-hook-form";
 import { z } from "zod";
 import { useEffect, useState } from "react";
 import { DefaultCategory } from "@/src/constants/appConstants";
+import { CategoryDot } from "@/src/components/expense/CategoryTag";
 
 type Props = {
     openDrawer: boolean,
@@ -37,7 +38,10 @@ const formSchema = z.object({
     category: z.string().default("1"),
     amount: z.string().min(1, {
         message: "Amount must be a positive number",
-    })
+    }),
+    description: z.string().max(500, {
+        message: "Notes can be up to 500 characters",
+    }).optional()
 })
 
 function AddExpenseDrawer(prop: Props) {
@@ -106,7 +110,9 @@ function AddExpenseDrawer(prop: Props) {
                                             </FormControl>
                                             <SelectContent className="w-full bg-white z-50">
                                                 {Object.entries(DefaultCategory).map(([value, label]) => (
-                                                    <SelectItem key={value} className="w-full" value={value}>{label}</SelectItem>
+                                                    <SelectItem key={value} className="w-full" value={value}>
+                                                        <span className="flex items-center gap-2"><CategoryDot category={value} />{label}</span>
+                                                    </SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
@@ -122,6 +128,25 @@ function AddExpenseDrawer(prop: Props) {
                                         <FormLabel>Amount</FormLabel>
                                         <FormControl>
                                             <Input type="number" placeholder="Enter amount" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="description"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Notes <span className="font-normal text-gray-500">(optional)</span></FormLabel>
+                                        <FormControl>
+                                            <textarea
+                                                rows={3}
+                                                placeholder="e.g. Paid via UPI"
+                                                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
+                                                {...field}
+                                                value={field.value ?? ""}
+                                            />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
