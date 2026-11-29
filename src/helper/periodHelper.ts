@@ -70,7 +70,7 @@ export const getWeekStart = (d: Date) => addDays(d, -d.getDay());
 
 export type DayRange = { from: string, to: string };
 
-export type ExpenseRangePresetId = "all" | "thisWeek" | "last4Weeks" | "thisMonth" | "lastMonth";
+export type ExpenseRangePresetId = "all" | "thisWeek" | "last4Weeks";
 
 export type ExpenseRangePreset = {
     id: ExpenseRangePresetId,
@@ -88,14 +88,6 @@ export const EXPENSE_RANGE_PRESETS: ExpenseRangePreset[] = [
     {
         id: "last4Weeks", label: "Last 4 weeks", groupByWeek: true,
         range: now => ({ from: toYmd(addDays(getWeekStart(now), -21)), to: toYmd(addDays(getWeekStart(now), 6)) })
-    },
-    {
-        id: "thisMonth", label: "This month",
-        range: now => ({ from: toYmd(new Date(now.getFullYear(), now.getMonth(), 1)), to: toYmd(new Date(now.getFullYear(), now.getMonth() + 1, 0)) })
-    },
-    {
-        id: "lastMonth", label: "Last month",
-        range: now => ({ from: toYmd(new Date(now.getFullYear(), now.getMonth() - 1, 1)), to: toYmd(new Date(now.getFullYear(), now.getMonth(), 0)) })
     },
 ];
 

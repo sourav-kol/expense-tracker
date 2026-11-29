@@ -31,12 +31,10 @@ export default function RangeFilter({ value, onChange, now }: Props) {
     const hasValue = Boolean(value.from || value.to);
 
     return (
-        <div className="grid w-full min-w-0 gap-2 sm:w-[420px]">
-            <div
-                role="group"
-                aria-label="Quick range"
-                className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-            >
+        // grid-cols-1 = minmax(0, 1fr): the column never grows wider than the screen
+        <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:w-[420px]">
+            {/* three equal-width chips filling the row */}
+            <div role="group" aria-label="Quick range" className="grid grid-cols-3 gap-2">
                 {EXPENSE_RANGE_PRESETS.map(p => {
                     const selected = preset?.id === p.id;
                     return (
@@ -46,7 +44,7 @@ export default function RangeFilter({ value, onChange, now }: Props) {
                             aria-pressed={selected}
                             onClick={() => onChange(p.range(now))}
                             className={cn(
-                                "h-9 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors",
+                                "h-10 min-w-0 truncate rounded-full border px-2 text-sm font-semibold shadow-sm transition-colors sm:h-9",
                                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                                 selected
                                     ? "border-transparent bg-crimson text-white"
