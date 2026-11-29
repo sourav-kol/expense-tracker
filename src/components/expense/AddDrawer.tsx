@@ -13,9 +13,8 @@ import {
     FormLabel,
     FormMessage,
 } from "@/src/components/ui/Form";
-import { Select, SelectItem, SelectValue, SelectTrigger } from "@/src/components/ui/Select"
+import { Select, SelectContent, SelectItem, SelectValue, SelectTrigger } from "@/src/components/ui/Select"
 import { Input } from "@/src/components/ui/Input";
-import { SelectContent } from "@radix-ui/react-select"
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, SubmitHandler, SubmitErrorHandler } from "react-hook-form";
@@ -108,10 +107,10 @@ function AddExpenseDrawer(prop: Props) {
                                                     <SelectValue placeholder="Select a category" />
                                                 </SelectTrigger>
                                             </FormControl>
-                                            <SelectContent className="w-full bg-white z-50">
+                                            <SelectContent className="bg-white">
                                                 {Object.entries(DefaultCategory).map(([value, label]) => (
                                                     <SelectItem key={value} className="w-full" value={value}>
-                                                        <span className="flex items-center gap-2"><CategoryDot category={value} />{label}</span>
+                                                        <span className="flex items-center gap-2"><CategoryDot category={value} className="h-3 w-3 rounded-[3px]" />{label}</span>
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>

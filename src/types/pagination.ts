@@ -5,5 +5,6 @@ export type Pagination = {
 
 export type Paged<T> = {
     data: T[],
-    total: number
+    total: number,
+    totalAmount?: number
 }

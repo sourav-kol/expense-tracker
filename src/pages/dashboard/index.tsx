@@ -1,15 +1,18 @@
 import AppLayout from "@/src/layout/CommonLayout";
 import { useEffect, useMemo, useState } from "react";
 import { getDashboardChartData, getDashboardDetails, getDashboardBarChartData } from "@/src/service/dashboard.service";
-import { DonutChartData, BarChartData, DashBoardFilter } from "@/src/types";
+import { getBudget, saveBudget } from "@/src/service/budget.service";
+import { DonutChartData, BarChartData, BudgetResponse, DashBoardFilter } from "@/src/types";
 import { formatDateRange } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
 import { getCategoryName } from "@/src/helper/categoryHelper";
 import { CategoryDot } from "@/src/components/expense/CategoryTag";
 import {
   DEFAULT_PERIOD, PERIOD_PRESETS, PeriodPresetId,
-  getCustomRange, getPreviousRange, getTimeseriesRange
+  getCustomRange, getPeriodKey, getPreviousRange, getTimeseriesRange, isCyclePreset
 } from "@/src/helper/periodHelper";
+import BudgetCard from "@/src/components/dashboard/BudgetCard";
+import BudgetSheet from "@/src/components/dashboard/BudgetSheet";
 
 import { DonutChart } from "@/src/components/dashboard/MonthlyExpenseChart";
 import { BarChart } from "@/src/components/dashboard/BarChart";
@@ -24,7 +27,6 @@ type ResolvedPeriod = {
   previous: DashBoardFilter,
 }
 
-// The selected preset (or a complete, valid custom range) as concrete date ranges; null while incomplete.
 const resolvePeriod = (preset: PeriodPresetId, custom: DateRange, now: Date): ResolvedPeriod | null => {
   if (preset === "custom") {
     if (!custom.from || !custom.to || isDateRangeInvalid(custom)) {
@@ -51,10 +53,8 @@ export default function Dashboard() {
 
   const period = useMemo(() => resolvePeriod(preset, customRange, now), [preset, customRange, now]);
 
-  // Bumps when an expense is added from the app-wide button, so the numbers below refresh.
   const { expensesVersion } = useAddExpense();
 
-  // Trend is independent of the selected period: load it once, and again after a new expense.
   useEffect(() => {
     getDashboardBarChartData(getTimeseriesRange(now))
       .then(data => setTrendData(data ?? []))
@@ -65,7 +65,7 @@ export default function Dashboard() {
     if (!period) {
       return;
     }
-    let cancelled = false; // ignore responses that arrive after a newer request started
+    let cancelled = false;
     setIsLoading(true);
     Promise.all([
       getDashboardDetails(period.range, period.previous),
@@ -85,16 +85,61 @@ export default function Dashboard() {
     };
   }, [period, expensesVersion]);
 
+  const cyclePreset = isCyclePreset(preset);
+  const isCurrentCycle = preset === "billing";
+  const periodKey = period && cyclePreset ? getPeriodKey(period.range) : null;
+
+  const [budgetResponse, setBudgetResponse] = useState<BudgetResponse | null>(null);
+  const [budgetLoading, setBudgetLoading] = useState<boolean>(false);
+  const [budgetSheetOpen, setBudgetSheetOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setBudgetResponse(null);
+    if (!periodKey) {
+      setBudgetLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setBudgetLoading(true);
+    getBudget("cycle", periodKey)
+      .then(res => {
+        if (!cancelled) setBudgetResponse(res ?? { budget: null, previous: null });
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setBudgetLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [periodKey]);
+
+  const onSaveBudget = async (amount: number) => {
+    if (!period || !periodKey) {
+      return;
+    }
+    const saved = await saveBudget({
+      kind: "cycle",
+      key: periodKey,
+      startDate: period.range.startDate.toISOString(),
+      endDate: period.range.endDate.toISOString(),
+      amount,
+    });
+    setBudgetResponse(current => ({ budget: saved, previous: current?.previous ?? null }));
+    setBudgetSheetOpen(false);
+  };
+
   const onPresetChange = (value: PeriodPresetId) => {
     setPreset(value);
+    setBudgetSheetOpen(false);
     if (value !== "custom") {
       setCustomRange({ from: "", to: "" });
     }
   };
 
   const showValues = Boolean(period) && !isLoading && summary;
+  const showBudget = Boolean(showValues && cyclePreset && period && !budgetLoading && budgetResponse);
 
-  // Mobile first: one column (picker, total, breakdown, trend); from `lg` the trend moves to a second column.
   return (
     <AppLayout title="Dashboard">
       <div className="mx-auto grid w-full max-w-xl gap-3 px-1 pb-8 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5">
@@ -116,6 +161,32 @@ export default function Dashboard() {
             </span>
             {showValues && <ComparisonLine summary={summary!} compareLabel={period!.compareLabel} />}
           </section>
+
+          {showBudget && (
+            <BudgetCard
+              periodLabel={period!.label}
+              rangeStart={period!.range.startDate}
+              rangeEnd={period!.range.endDate}
+              spent={summary!.total}
+              budget={budgetResponse!.budget}
+              isCurrentCycle={isCurrentCycle}
+              onSetBudget={() => setBudgetSheetOpen(true)}
+            />
+          )}
+
+          {budgetSheetOpen && isCurrentCycle && period && periodKey && (
+            <BudgetSheet
+              open={budgetSheetOpen}
+              onClose={() => setBudgetSheetOpen(false)}
+              rangeStart={period.range.startDate}
+              rangeEnd={period.range.endDate}
+              budget={budgetResponse?.budget ?? null}
+              previous={budgetResponse?.previous ?? null}
+              lastCycleKey={getPeriodKey(period.previous)}
+              lastCycleSpent={summary ? summary.previousTotal : null}
+              onSave={onSaveBudget}
+            />
+          )}
 
           <section className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
             <h2 className="font-serif text-lg font-semibold">Where it went</h2>

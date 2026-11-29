@@ -16,14 +16,13 @@ const ExpenseSchema = new Schema<string>(
 
 export const ExpenseModel = mongoose.models.Expenses || mongoose.model("Expenses", ExpenseSchema);
 
-// Runs an aggregation over expenses whose createdDate falls within [startDate, endDate].
 export const aggregateExpensesInRange = (startDate: Date | string, endDate: Date | string, stages: PipelineStage[]) => {
     return ExpenseModel.aggregate([
         {
             $match: {
                 createdDate: {
                     $gte: new Date(startDate),
-                    $lte: new Date(endDate)
+                    $lt: new Date(endDate)
                 }
             }
         },

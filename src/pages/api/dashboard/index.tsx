@@ -9,11 +9,11 @@ const toDate = (value: unknown): Date | null => {
     return Number.isNaN(date.getTime()) ? null : date;
 };
 
-// Sums `amount` for documents whose createdDate is within [start, end].
+// Sums `amount` for documents whose createdDate is within [start, end): start inclusive, end exclusive.
 const sumWhenBetween = (start: Date, end: Date) => ({
     $sum: {
         $cond: [
-            { $and: [{ $gte: ["$createdDate", start] }, { $lte: ["$createdDate", end] }] },
+            { $and: [{ $gte: ["$createdDate", start] }, { $lt: ["$createdDate", end] }] },
             "$amount",
             0
         ]

@@ -2,23 +2,31 @@ export enum Category {
     Food = 1,
     Shopping,
     Bills,
-    Entertainment
+    Entertainment,
+    Groceries,
+    Transport,
+    Rent,
+    Health,
+    Travel,
+    PersonalCare,
+    Gifts,
+    Other
 }
 
 export type Expense = {
     _id: String,
     title: string,
-    category: Category | string, //todo: fix this
+    category: Category | string,
     amount: number,
     createdDate: string,
-    // Free-text notes; stored as `description` in the database.
     description?: string
 }
 
-// Date range for listing expenses, as ISO instants. `from` is inclusive, `to` is exclusive.
 export type ExpenseFilter = {
     from?: string,
     to?: string,
+    q?: string,
+    category?: string,
 }
 
 export type WeeklyExpenseSummary = {

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { ExpenseModel } from '@/src/model/expense';
 import { WeeklyExpenseSummary } from '@/src/types';
+import { buildSearchConditions } from '@/src/helper/expenseSearchHelper';
 import { withAuth, withDb } from '@/src/helper/authMiddleware';
 
 const toDate = (value: unknown): Date | null => {
@@ -9,7 +10,6 @@ const toDate = (value: unknown): Date | null => {
     return Number.isNaN(date.getTime()) ? null : date;
 };
 
-// IANA timezone from the client (e.g. "Asia/Kolkata"), so weeks follow the viewer's calendar.
 const toTimezone = (value: unknown): string => {
     if (typeof value !== 'string' || !value) return 'UTC';
     try {
@@ -20,8 +20,6 @@ const toTimezone = (value: unknown): string => {
     }
 };
 
-// Body: { from, to, tz }. `from` inclusive, `to` exclusive (ISO instants).
-// Returns one entry per week (Sunday to Saturday in `tz`), newest first, each with its expenses newest first.
 const handler = async function handler(
     req: NextApiRequest,
     res: NextApiResponse<WeeklyExpenseSummary[] | string>
@@ -37,8 +35,13 @@ const handler = async function handler(
     }
     const timezone = toTimezone(req.body?.tz);
 
+    const search = buildSearchConditions(req.body?.q, req.body?.category);
+    if (search.error !== undefined) {
+        return res.status(400).json(search.error);
+    }
+
     const result: WeeklyExpenseSummary[] = await ExpenseModel.aggregate([
-        { $match: { createdDate: { $gte: from, $lt: to } } },
+        { $match: { createdDate: { $gte: from, $lt: to }, ...search.conditions } },
         { $sort: { createdDate: -1 } },
         {
             $group: {

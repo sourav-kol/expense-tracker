@@ -3,7 +3,7 @@ import { cn } from "@/src/lib/utils";
 
 type Props = {
     id: string,
-    value: string, // "yyyy-mm-dd" or ""
+    value: string,
     onChange: (value: string) => void,
     placeholder?: string,
     min?: string,
@@ -14,18 +14,14 @@ type Props = {
 
 const displayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-// "2026-11-12" -> "12 Nov 2026", read as a local calendar day.
 const formatDay = (value: string) => displayFormat.format(new Date(`${value}T00:00:00`));
 
-// Date field with our own text in place of the browser's "dd-mm-yyyy" mask.
-// The native <input type="date"> stays on top (invisible), so taps open the device's own picker
-// and keyboard/screen-reader behavior is unchanged; we only draw what it shows.
 export default function DateInput({ id, value, onChange, placeholder = "Select date", min, max, invalid, className }: Props) {
     return (
         <div
             className={cn(
-                "relative flex h-11 w-full items-center gap-2 rounded-md border border-input bg-white px-3 text-base shadow-sm",
-                "focus-within:ring-1 focus-within:ring-ring sm:h-9 sm:text-sm",
+                "relative flex h-11 w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-base shadow-sm",
+                "focus-within:ring-1 focus-within:ring-ring sm:h-10 sm:text-sm",
                 invalid && "border-red-500",
                 className
             )}
@@ -42,9 +38,8 @@ export default function DateInput({ id, value, onChange, placeholder = "Select d
                 max={max}
                 aria-invalid={invalid}
                 onChange={(e) => onChange(e.target.value)}
-                // Desktop browsers only open the calendar from their icon; open it from anywhere in the field.
                 onClick={(e) => {
-                    try { e.currentTarget.showPicker?.(); } catch { /* unsupported or not allowed: native behavior */ }
+                    try { e.currentTarget.showPicker?.(); } catch { return; }
                 }}
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />

@@ -3,16 +3,24 @@ import { DefaultCategory } from "@/src/constants/appConstants";
 // Single source for how a category looks: its display name and its color.
 // Used by the expense list, the details page and the dashboard charts.
 
-// Colors in fixed order by category id (Food, Shopping, Bills, Entertainment). Validated for
-// colorblind separation and >= 3:1 contrast on white. Categories past the palette share a neutral
-// "other" gray instead of reusing a color, so no two categories ever look the same.
+// Colors in fixed order by category id (index = id - 1), matching DefaultCategory. Every color has
+// >= 3:1 contrast on white. With 12 hues some pairs sit close for colorblind viewers, so a category's
+// name is always shown next to its color. Unknown ids get the neutral "other" gray.
 const CATEGORY_COLORS = [
-    '#0D9488', // teal: Food
-    '#B7791F', // sand gold: Shopping
-    '#0284C7', // sky: Bills
-    '#EA580C', // peach: Entertainment
+    '#0D9488', // 1  teal: Food
+    '#B7791F', // 2  sand gold: Shopping
+    '#0284C7', // 3  sky: Bills
+    '#EA580C', // 4  orange: Entertainment
+    '#3F6212', // 5  olive green: Groceries
+    '#7C3AED', // 6  violet: Transport
+    '#881337', // 7  wine: Rent & Housing
+    '#DB2777', // 8  pink: Health
+    '#4338CA', // 9  indigo: Travel
+    '#A21CAF', // 10 magenta: Personal Care
+    '#B91C1C', // 11 red: Gifts & Donations
+    '#878F9A', // 12 gray: Other
 ];
-const OTHER_COLOR = '#9CA3AF';
+const OTHER_COLOR = '#878F9A';
 
 // Color for a category id ("1" = Food, ...), stable regardless of API order.
 // A non-numeric id falls back to `fallbackIndex` when given, otherwise to the "other" gray.

@@ -3,17 +3,16 @@ import { ExpenseModel } from '@/src/model/expense';
 import { v4 } from 'uuid';
 import { Expense, Paged } from "@/src/types";
 import { DefaultPaginationValue, MaxPageSize } from '@/src/constants/appConstants';
+import { buildSearchConditions, isCategoryKey } from '@/src/helper/expenseSearchHelper';
 import { withAuth, withDb } from '@/src/helper/authMiddleware';
 
 const firstValue = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
 
-// Positive integer from the query string, or the fallback when missing/invalid.
 const parsePositiveInt = (value: string | string[] | undefined, fallback: number) => {
     const parsed = parseInt(firstValue(value) ?? '', 10);
     return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-// Optional ISO date from the query string. Returns null when absent, undefined when invalid.
 const parseOptionalDate = (value: string | string[] | undefined): Date | null | undefined => {
     const raw = firstValue(value);
     if (!raw) {
@@ -36,18 +35,29 @@ const listExpenses = async (req: NextApiRequest, res: NextApiResponse<Paged<Expe
         return res.status(400).json("Invalid date filter: 'from' must be before 'to'");
     }
 
-    // `from` is inclusive, `to` is exclusive.
+    const search = buildSearchConditions(firstValue(req.query.q), firstValue(req.query.category));
+    if (search.error !== undefined) {
+        return res.status(400).json(search.error);
+    }
+
     const createdDate: Record<string, Date> = {};
     if (from) createdDate.$gte = from;
     if (to) createdDate.$lt = to;
-    const query = Object.keys(createdDate).length ? { createdDate } : {};
+    const query = {
+        ...(Object.keys(createdDate).length ? { createdDate } : {}),
+        ...search.conditions,
+    };
 
-    const [expenses, total] = await Promise.all([
+    const [expenses, total, sums] = await Promise.all([
         ExpenseModel.find(query).sort({ createdDate: 'desc' }).skip((page - 1) * pageSize).limit(pageSize),
         ExpenseModel.countDocuments(query),
+        ExpenseModel.aggregate([
+            { $match: query },
+            { $group: { _id: null, totalAmount: { $sum: "$amount" } } },
+        ]),
     ]);
 
-    return res.status(200).json({ data: expenses as Expense[], total });
+    return res.status(200).json({ data: expenses as Expense[], total, totalAmount: sums[0]?.totalAmount ?? 0 });
 };
 
 const handler = async function handler(
@@ -56,6 +66,9 @@ const handler = async function handler(
 ) {
     switch (req.method) {
         case 'POST': {
+            if (!isCategoryKey(String(req.body?.category))) {
+                return res.status(400).json("Invalid category");
+            }
             await ExpenseModel.create({ ...req.body, _id: v4() });
             return res.status(200).json("success!!");
         }

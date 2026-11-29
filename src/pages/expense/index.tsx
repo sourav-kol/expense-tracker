@@ -10,8 +10,10 @@ import { formattedDate, formatDateRange } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
 import { findExpenseRangePreset, getWeekStart } from "@/src/helper/periodHelper";
 import Pagination from "@/src/components/ui/Pagination";
+import { Button } from "@/src/components/ui/Button";
 import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
 import RangeFilter from "@/src/components/expense/RangeFilter";
+import SearchFilter, { FilterSummary } from "@/src/components/expense/SearchFilter";
 import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
 
 import {
@@ -43,16 +45,12 @@ const columns = [
   }),
 ]
 
-// Formats raw expenses for display: readable date. The category id is kept so
-// <CategoryTag> can show its name and color.
 const toDisplayRows = (expenses: Expense[]): Expense[] =>
   expenses.map(item => ({
     ...item,
     createdDate: formattedDate(item.createdDate),
   }));
 
-// Converts the picked calendar days (in the viewer's timezone) into an API filter:
-// from local midnight of `from` up to, but not including, local midnight after `to`.
 const toExpenseFilter = (range: DateRange): ExpenseFilter => {
   const filter: ExpenseFilter = {};
   if (range.from) {
@@ -66,7 +64,7 @@ const toExpenseFilter = (range: DateRange): ExpenseFilter => {
   return filter;
 };
 
-const emptyList: Paged<Expense> = { data: [], total: 0 };
+const emptyList: Paged<Expense> = { data: [], total: 0, totalAmount: 0 };
 
 export default function Expenses() {
   const router = useRouter();
@@ -77,15 +75,15 @@ export default function Expenses() {
   const [page, setPage] = useState<number>(DefaultPaginationValue.page);
   const [pageSize, setPageSize] = useState<number>(DefaultPaginationValue.pageSize);
   const [dateRange, setDateRange] = useState<DateRange>({ from: "", to: "" });
+  const [query, setQuery] = useState<string>("");
+  const [category, setCategory] = useState<string>("");
   const { expensesVersion } = useAddExpense();
 
-  // A new expense (added from the app-wide button) is listed first: jump back to page 1.
   useEffect(() => {
     if (expensesVersion > 0) setPage(1);
   }, [expensesVersion]);
 
   const rangeInvalid = isDateRangeInvalid(dateRange);
-  // "Last 4 weeks" shows the range grouped by week, in full; everything else is a paged list.
   const groupByWeek = Boolean(findExpenseRangePreset(dateRange, now)?.groupByWeek);
 
   useEffect(() => {
@@ -93,9 +91,9 @@ export default function Expenses() {
       return;
     }
 
-    let cancelled = false; // ignore responses that arrive after a newer request started
+    let cancelled = false;
     setIsLoading(true);
-    const filter = toExpenseFilter(dateRange);
+    const filter: ExpenseFilter = { ...toExpenseFilter(dateRange), q: query, category };
 
     const request = groupByWeek
       ? getWeeklyGroupedExpenses(filter).then(res => {
@@ -116,15 +114,32 @@ export default function Expenses() {
     return () => {
       cancelled = true;
     };
-  }, [page, pageSize, dateRange, rangeInvalid, groupByWeek, expensesVersion]);
+  }, [page, pageSize, dateRange, rangeInvalid, groupByWeek, query, category, expensesVersion]);
 
   const onDateRangeChange = (range: DateRange) => {
     setDateRange(range);
     setPage(1);
   };
 
+  const onQueryChange = (value: string) => {
+    setQuery(value);
+    setPage(1);
+  };
+
+  const onCategoryChange = (value: string) => {
+    setCategory(value);
+    setPage(1);
+  };
+
   const onPageSizeChange = (size: number) => {
     setPageSize(size);
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setCategory("");
+    setDateRange({ from: "", to: "" });
     setPage(1);
   };
 
@@ -138,45 +153,69 @@ export default function Expenses() {
     getCoreRowModel: getCoreRowModel(),
   })
 
-  const hasFilter = Boolean(dateRange.from || dateRange.to);
   const rows = table.getRowModel().rows;
-  // `addHint` names the add control as it appears in each layout.
-  const statusMessage = (addHint: string) => isLoading
-    ? "Loading expenses…"
-    : hasFilter
-      ? "No expenses in this date range."
-      : `No expenses yet. ${addHint}`;
+  const hasSearch = Boolean(query || category);
+  const hasDates = Boolean(dateRange.from || dateRange.to);
 
-  // Mobile first: one stacked list; table from `sm`. Adding is the app-wide floating button.
+  const resultCount = groupByWeek
+    ? weeks.reduce((sum, week) => sum + week.expenses.length, 0)
+    : expenseList.total;
+  const resultTotal = groupByWeek
+    ? weeks.reduce((sum, week) => sum + week.totalAmount, 0)
+    : expenseList.totalAmount ?? 0;
+
+  const emptyState = (addHint: string) => (
+    <EmptyState
+      isLoading={isLoading}
+      hasSearch={hasSearch}
+      hasDates={hasDates}
+      dateMessage={groupByWeek ? "No expenses in the last 4 weeks." : "No expenses in this date range."}
+      addHint={addHint}
+      onClearFilters={clearFilters}
+    />
+  );
+
   return (
     <AppLayout title="Expenses">
-      <div className="mb-3 flex px-2 sm:mb-4 sm:justify-end">
-        <RangeFilter value={dateRange} onChange={onDateRangeChange} now={now} />
+      <div className="mb-3 grid grid-cols-1 gap-3 px-2">
+        <SearchFilter
+          query={query}
+          category={category}
+          onQueryChange={onQueryChange}
+          onCategoryChange={onCategoryChange}
+          dateFilter={<RangeFilter value={dateRange} onChange={onDateRangeChange} now={now} />}
+        />
+        <FilterSummary
+          count={resultCount}
+          totalAmount={resultTotal}
+          category={category}
+          query={query}
+          isLoading={isLoading}
+        />
       </div>
 
-      <div className="px-2 space-y-4 sm:p-2">
+      <div className="px-2 space-y-4">
         {groupByWeek ? (
           <WeekSections
             weeks={weeks}
             currentWeekStart={getWeekStart(now)}
             isLoading={isLoading}
             onRowClick={onRowClick}
+            emptyState={emptyState("Tap + to add your first one.")}
           />
         ) : (
           <>
-            {/* phone: stacked rows */}
             <ul
               className={`sm:hidden overflow-hidden rounded-lg border border-gray-200 bg-white divide-y divide-gray-100 transition-opacity ${isLoading ? "opacity-60" : ""}`}
               aria-busy={isLoading}
             >
               {rows.length === 0 ? (
-                <li className="px-4 py-10 text-center text-sm text-gray-500">{statusMessage("Tap + to add your first one.")}</li>
+                <li>{emptyState("Tap + to add your first one.")}</li>
               ) : (
                 rows.map(row => <ExpenseListItem key={row.id} expense={row.original} onClick={onRowClick} />)
               )}
             </ul>
 
-            {/* tablet and desktop: table */}
             <div className="hidden sm:block overflow-x-auto">
               <Table className="min-w-full bg-white border border-gray-200">
                 <TableHeader className="bg-crimson">
@@ -197,9 +236,9 @@ export default function Expenses() {
                 </TableHeader>
                 <TableBody className={isLoading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={isLoading}>
                   {rows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={columns.length} className="px-4 py-10 text-center text-sm text-gray-500">
-                        {statusMessage("Use Add expense to add your first one.")}
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={columns.length} className="p-0">
+                        {emptyState("Use Add expense to add your first one.")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -232,7 +271,35 @@ export default function Expenses() {
   );
 }
 
-// One tappable expense row: title and amount, with category and date underneath.
+type EmptyStateProps = {
+  isLoading: boolean,
+  hasSearch: boolean,
+  hasDates: boolean,
+  dateMessage: string,
+  addHint: string,
+  onClearFilters: () => void,
+}
+
+function EmptyState({ isLoading, hasSearch, hasDates, dateMessage, addHint, onClearFilters }: EmptyStateProps) {
+  if (isLoading) {
+    return <p className="px-4 py-10 text-center text-sm text-gray-500">Loading expenses…</p>;
+  }
+  if (hasSearch) {
+    return (
+      <div className="grid justify-items-center gap-3 px-4 py-10 text-center">
+        <p className="font-serif text-lg font-semibold text-gray-900">No expenses match</p>
+        <p className="text-sm text-gray-500">Try a different search or category.</p>
+        <Button variant="outline" className="h-11 px-5" onClick={onClearFilters}>Clear filters</Button>
+      </div>
+    );
+  }
+  return (
+    <p className="px-4 py-10 text-center text-sm text-gray-500">
+      {hasDates ? dateMessage : `No expenses yet. ${addHint}`}
+    </p>
+  );
+}
+
 function ExpenseListItem({ expense, onClick }: { expense: Expense, onClick: (e: Expense) => void }) {
   return (
     <li>
@@ -260,14 +327,14 @@ type WeekSectionsProps = {
   currentWeekStart: Date,
   isLoading: boolean,
   onRowClick: (e: Expense) => void,
+  emptyState: React.ReactNode,
 }
 
-// Last 4 weeks: one section per week (Sunday to Saturday), newest first, each with its total.
-function WeekSections({ weeks, currentWeekStart, isLoading, onRowClick }: WeekSectionsProps) {
+function WeekSections({ weeks, currentWeekStart, isLoading, onRowClick, emptyState }: WeekSectionsProps) {
   if (weeks.length === 0) {
     return (
-      <div className="rounded-lg border border-gray-200 bg-white px-4 py-10 text-center text-sm text-gray-500">
-        {isLoading ? "Loading expenses…" : "No expenses in the last 4 weeks."}
+      <div className="rounded-lg border border-gray-200 bg-white">
+        {emptyState}
       </div>
     );
   }
@@ -280,7 +347,7 @@ function WeekSections({ weeks, currentWeekStart, isLoading, onRowClick }: WeekSe
         const isCurrent = start.getTime() === currentWeekStart.getTime();
         return (
           <section key={start.toISOString()} className="grid gap-1.5" aria-label={`Week of ${formatDateRange(start, end)}`}>
-            <div className="flex items-baseline justify-between gap-3 px-1">
+            <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-serif text-base font-semibold text-gray-900">
                 {formatDateRange(start, end)}
                 {isCurrent && (
