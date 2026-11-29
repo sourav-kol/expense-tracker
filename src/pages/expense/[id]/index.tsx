@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/router"
 import { ChevronLeft } from "lucide-react";
-import AppLayout from "@/src/layout/CommonLayout";
+import AppLayout from "@/src/layout/AppLayout";
 import { Expense } from "@/src/types";
 import { getExpenseById } from "@/src/service/expense.service";
 import { formatLongDay, formatTime } from "@/src/helper/dateTimeHelper";

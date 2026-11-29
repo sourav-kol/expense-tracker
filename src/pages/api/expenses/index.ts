@@ -2,11 +2,11 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { ExpenseModel } from '@/src/model/expense';
 import { v4 } from 'uuid';
 import { Expense, Paged } from "@/src/types";
-import { DefaultPaginationValue, MaxPageSize } from '@/src/constants/appConstants';
-import { buildSearchConditions, isCategoryKey } from '@/src/helper/expenseSearchHelper';
+import { DEFAULT_PAGINATION, MAX_PAGE_SIZE } from '@/src/constants/appConstants';
+import { buildSearchConditions } from '@/src/helper/expenseSearchHelper';
+import { isCategoryKey } from '@/src/helper/categoryHelper';
+import { firstValue } from '@/src/helper/apiParsers';
 import { withAuth, withDb } from '@/src/helper/authMiddleware';
-
-const firstValue = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
 
 const parsePositiveInt = (value: string | string[] | undefined, fallback: number) => {
     const parsed = parseInt(firstValue(value) ?? '', 10);
@@ -23,8 +23,8 @@ const parseOptionalDate = (value: string | string[] | undefined): Date | null | 
 };
 
 const listExpenses = async (req: NextApiRequest, res: NextApiResponse<Paged<Expense> | string>) => {
-    const page = parsePositiveInt(req.query.page, DefaultPaginationValue.page);
-    const pageSize = Math.min(parsePositiveInt(req.query.pageSize, DefaultPaginationValue.pageSize), MaxPageSize);
+    const page = parsePositiveInt(req.query.page, DEFAULT_PAGINATION.page);
+    const pageSize = Math.min(parsePositiveInt(req.query.pageSize, DEFAULT_PAGINATION.pageSize), MAX_PAGE_SIZE);
 
     const from = parseOptionalDate(req.query.from);
     const to = parseOptionalDate(req.query.to);

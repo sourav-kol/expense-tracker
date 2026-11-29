@@ -1,9 +1,7 @@
-"use client";
-
 import React, { useMemo } from 'react';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, ChartOptions } from "chart.js";
-import { DonutChartData } from '@/src/types';
+import { CategoryTotal } from '@/src/types';
 import { getCategoryColor } from '@/src/helper/categoryHelper';
 import { formatCurrency } from '@/src/helper/stringHelper';
 import { useCaptions } from '@/src/hooks/useCaptions';
@@ -12,7 +10,7 @@ import { formatCaption } from "@/src/context/CaptionsContext";
 ChartJS.register(ArcElement, Tooltip);
 
 type Props = {
-  chartData: DonutChartData[];
+  chartData: CategoryTotal[];
 }
 
 export const DonutChart = ({ chartData }: Props) => {

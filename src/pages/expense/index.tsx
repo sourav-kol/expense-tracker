@@ -1,21 +1,20 @@
-'use client'
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
-import AppLayout from "@/src/layout/CommonLayout";
+import AppLayout from "@/src/layout/AppLayout";
 import { Expense, ExpenseFilter, Paged, WeeklyExpenseSummary } from "@/src/types";
-import { DefaultPaginationValue, PageSizeOptions } from "@/src/constants/appConstants";
+import { DEFAULT_PAGINATION, PAGE_SIZE_OPTIONS } from "@/src/constants/appConstants";
 import CategoryTag from "@/src/components/expense/CategoryTag";
 import { getExpenses, getWeeklyGroupedExpenses } from "@/src/service/expense.service";
-import { formattedDate, formatDateRange } from "@/src/helper/dateTimeHelper";
+import { dayAfterYmd, formatLongDate, formatDateRange, parseYmd } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
-import { findExpenseRangePreset, getWeekStart } from "@/src/helper/periodHelper";
+import { DayRange, findExpenseRangePreset, getWeekStart, isDayRangeInvalid } from "@/src/helper/periodHelper";
 import Pagination from "@/src/components/ui/Pagination";
 import { Button } from "@/src/components/ui/Button";
 import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
+import { useCancellableLoad } from "@/src/hooks/useCancellableLoad";
 import RangeFilter from "@/src/components/expense/RangeFilter";
 import { CategoryChips, FilterSummary, SearchBox } from "@/src/components/expense/SearchFilter";
 import FilterPanel from "@/src/components/expense/FilterPanel";
-import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
 import { useCaptions } from "@/src/hooks/useCaptions";
 import { formatCaption } from "@/src/context/CaptionsContext";
 
@@ -29,21 +28,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 const columnHelper = createColumnHelper<Expense>();
 
-const toDisplayRows = (expenses: Expense[]): Expense[] =>
-  expenses.map(item => ({
-    ...item,
-    createdDate: formattedDate(item.createdDate),
-  }));
-
-const toExpenseFilter = (range: DateRange): ExpenseFilter => {
+const toExpenseFilter = (range: DayRange): ExpenseFilter => {
   const filter: ExpenseFilter = {};
   if (range.from) {
-    filter.from = new Date(`${range.from}T00:00:00`).toISOString();
+    filter.from = parseYmd(range.from).toISOString();
   }
   if (range.to) {
-    const dayAfter = new Date(`${range.to}T00:00:00`);
-    dayAfter.setDate(dayAfter.getDate() + 1);
-    filter.to = dayAfter.toISOString();
+    filter.to = dayAfterYmd(range.to).toISOString();
   }
   return filter;
 };
@@ -56,33 +47,30 @@ export default function Expenses() {
 
   const columns = useMemo(() => [
     columnHelper.accessor(row => row.title, {
-      id: 'Title',
+      id: 'title',
       header: captions.common.fieldTitle,
       cell: info => <>{info.getValue()}</>
     }),
     columnHelper.accessor(row => row.category, {
-      id: 'Category',
+      id: 'category',
       header: captions.common.fieldCategory,
       cell: info => <CategoryTag category={info.getValue()} />
     }),
     columnHelper.accessor(row => row.createdDate, {
-      id: 'Created Date',
+      id: 'createdDate',
       header: captions.expenses.columnDateAdded,
-      cell: info => <>{info.getValue()}</>
+      cell: info => <>{formatLongDate(info.getValue())}</>
     }),
     columnHelper.accessor(row => row.amount, {
-      id: 'Amount',
+      id: 'amount',
       header: captions.common.fieldAmount,
       cell: info => <>{info.getValue()}</>
     }),
   ], [captions]);
   const [now] = useState(() => new Date());
-  const [expenseList, setExpenseList] = useState<Paged<Expense>>(emptyList);
-  const [weeks, setWeeks] = useState<WeeklyExpenseSummary[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [page, setPage] = useState<number>(DefaultPaginationValue.page);
-  const [pageSize, setPageSize] = useState<number>(DefaultPaginationValue.pageSize);
-  const [dateRange, setDateRange] = useState<DateRange>({ from: "", to: "" });
+  const [page, setPage] = useState<number>(DEFAULT_PAGINATION.page);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGINATION.pageSize);
+  const [dateRange, setDateRange] = useState<DayRange>({ from: "", to: "" });
   const [query, setQuery] = useState<string>("");
   const [category, setCategory] = useState<string>("");
   const { expensesVersion } = useAddExpense();
@@ -91,40 +79,31 @@ export default function Expenses() {
     if (expensesVersion > 0) setPage(1);
   }, [expensesVersion]);
 
-  const rangeInvalid = isDateRangeInvalid(dateRange);
+  const rangeInvalid = isDayRangeInvalid(dateRange);
   const groupByWeek = Boolean(findExpenseRangePreset(dateRange, now)?.groupByWeek);
 
-  useEffect(() => {
-    if (rangeInvalid) {
-      return;
-    }
+  const filter: ExpenseFilter = { ...toExpenseFilter(dateRange), q: query, category };
 
-    let cancelled = false;
-    setIsLoading(true);
-    const filter: ExpenseFilter = { ...toExpenseFilter(dateRange), q: query, category };
+  const weeksLoad = useCancellableLoad(
+    !rangeInvalid && groupByWeek ? () => getWeeklyGroupedExpenses(filter).then(res => res ?? []) : null,
+    [dateRange, rangeInvalid, groupByWeek, query, category, expensesVersion]
+  );
 
-    const request = groupByWeek
-      ? getWeeklyGroupedExpenses(filter).then(res => {
-        if (cancelled) return;
-        setWeeks((res ?? []).map(week => ({ ...week, expenses: toDisplayRows(week.expenses) })));
+  const listLoad = useCancellableLoad(
+    !rangeInvalid && !groupByWeek
+      ? () => getExpenses({ page, pageSize }, filter).then(res => {
+        if (!res?.data) throw new Error("Unexpected expenses response");
+        return res;
       })
-      : getExpenses({ page, pageSize }, filter).then(res => {
-        if (cancelled || !res?.data) return;
-        setExpenseList({ ...res, data: toDisplayRows(res.data) });
-      });
+      : null,
+    [page, pageSize, dateRange, rangeInvalid, groupByWeek, query, category, expensesVersion]
+  );
 
-    request
-      .catch(console.error)
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+  const weeks: WeeklyExpenseSummary[] = weeksLoad.data ?? [];
+  const expenseList: Paged<Expense> = listLoad.data ?? emptyList;
+  const isLoading = groupByWeek ? weeksLoad.isLoading : listLoad.isLoading;
 
-    return () => {
-      cancelled = true;
-    };
-  }, [page, pageSize, dateRange, rangeInvalid, groupByWeek, query, category, expensesVersion]);
-
-  const onDateRangeChange = (range: DateRange) => {
+  const onDateRangeChange = (range: DayRange) => {
     setDateRange(range);
     setPage(1);
   };
@@ -224,7 +203,7 @@ export default function Expenses() {
 
             <div className="hidden sm:block overflow-x-auto">
               <Table className="min-w-full bg-white border border-gray-200">
-                <TableHeader className="bg-crimson">
+                <TableHeader className="bg-brand">
                   {table.getHeaderGroups().map(headerGroup => (
                     <TableRow key={headerGroup.id}>
                       {headerGroup.headers.map(header => (
@@ -266,7 +245,7 @@ export default function Expenses() {
               page={page}
               pageSize={pageSize}
               total={expenseList.total}
-              pageSizeOptions={PageSizeOptions}
+              pageSizeOptions={PAGE_SIZE_OPTIONS}
               onPageChange={setPage}
               onPageSizeChange={onPageSizeChange}
             />
@@ -320,7 +299,7 @@ function ExpenseListItem({ expense, onClick }: { expense: Expense, onClick: (e: 
           <span className="flex min-w-0 items-center gap-1 text-xs text-gray-500">
             <CategoryTag category={expense.category} className="shrink-0" />
             <span aria-hidden="true">·</span>
-            <span className="truncate">{expense.createdDate}</span>
+            <span className="truncate">{formatLongDate(expense.createdDate)}</span>
           </span>
         </span>
         <span className="shrink-0 font-semibold text-gray-900 tabular-nums">{formatCurrency(Number(expense.amount))}</span>
@@ -359,7 +338,7 @@ function WeekSections({ weeks, currentWeekStart, isLoading, onRowClick, emptySta
               <h2 className="font-serif text-base font-semibold text-gray-900">
                 {formatDateRange(start, end)}
                 {isCurrent && (
-                  <span className="ml-2 rounded-full bg-teal-100 px-2 py-0.5 align-middle font-sans text-[11px] font-bold text-crimson">{captions.expenses.thisWeek}</span>
+                  <span className="ml-2 rounded-full bg-teal-100 px-2 py-0.5 align-middle font-sans text-[11px] font-bold text-brand">{captions.expenses.thisWeek}</span>
                 )}
               </h2>
               <span className="shrink-0 font-bold tabular-nums text-gray-900">{formatCurrency(week.totalAmount)}</span>

@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { Button } from '@/src/components/ui/Button';
-import AppLayout from '@/src/layout/CommonLayout';
+import AppLayout from '@/src/layout/AppLayout';
 import { Card } from '@/src/components/ui/Card';
 import AuthLayout from '@/src/components/auth/Layout';
 import { ValidateToken } from '@/src/service/auth.service';
 import { useCaptions } from '@/src/hooks/useCaptions';
+import { TOKEN_STORAGE_KEY } from '@/src/constants/appConstants';
 
 const MagicLinkValidation = () => {
     const router = useRouter();
@@ -27,7 +28,7 @@ const MagicLinkValidation = () => {
 
         ValidateToken(token as string).then(() => {
             setIsValid(true);
-            localStorage.setItem('token', token as string);
+            localStorage.setItem(TOKEN_STORAGE_KEY, token as string);
         }).catch(() => {
             setIsValid(false);
         }).finally(() => {
@@ -40,13 +41,13 @@ const MagicLinkValidation = () => {
             <AuthLayout>
                 {isValidating ? (
                     <Card className="border-none shadow-none flex items-center justify-center">
-                        <p className="text-center text-[25px] font-semibold text-crimson">
+                        <p className="text-center text-[25px] font-semibold text-brand">
                             {captions.auth.verifyChecking}
                         </p>
                     </Card>
                 ) : isValid ? (
                     <Card className="border-none shadow-none flex flex-col items-center justify-center">
-                        <p className="text-center text-[25px] font-semibold text-crimson">{captions.auth.verifySuccess}</p>
+                        <p className="text-center text-[25px] font-semibold text-brand">{captions.auth.verifySuccess}</p>
                         <Button className="mt-4" onClick={() => router.push('/dashboard')}>{captions.auth.openDashboard}</Button>
                     </Card>
                 ) : (

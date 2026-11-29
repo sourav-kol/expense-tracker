@@ -1,21 +1,25 @@
-const CATEGORY_COLORS = [
-    '#0D9488',
-    '#B7791F',
-    '#0284C7',
-    '#EA580C',
-    '#3F6212',
-    '#7C3AED',
-    '#881337',
-    '#DB2777',
-    '#4338CA',
-    '#A21CAF',
-    '#B91C1C',
-    '#878F9A',
-];
+import { CATEGORY_KEYS } from "@/src/constants/appConstants";
+
 const OTHER_COLOR = '#878F9A';
 
-export function getCategoryColor(category: string | number, fallbackIndex = -1): string {
-    const id = parseInt(String(category), 10);
-    const index = Number.isNaN(id) ? fallbackIndex : id - 1;
-    return CATEGORY_COLORS[index] ?? OTHER_COLOR;
+const CATEGORY_COLORS: Record<string, string> = {
+    "1": '#0D9488',
+    "2": '#B7791F',
+    "3": '#0284C7',
+    "4": '#EA580C',
+    "5": '#3F6212',
+    "6": '#7C3AED',
+    "7": '#881337',
+    "8": '#DB2777',
+    "9": '#4338CA',
+    "10": '#A21CAF',
+    "11": '#B91C1C',
+    "12": OTHER_COLOR,
+};
+
+export const isCategoryKey = (value: unknown): value is string =>
+    typeof value === "string" && CATEGORY_KEYS.includes(value);
+
+export function getCategoryColor(category: string | number): string {
+    return CATEGORY_COLORS[String(category)] ?? OTHER_COLOR;
 }

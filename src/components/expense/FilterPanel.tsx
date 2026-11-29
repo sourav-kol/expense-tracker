@@ -1,15 +1,14 @@
 import { ReactNode, useState } from "react";
 import { ChevronDown, ChevronUp, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { DateRange } from "@/src/components/expense/DateRangeFilter";
 import { describeRange } from "@/src/components/expense/RangeFilter";
-import { findExpenseRangePreset } from "@/src/helper/periodHelper";
+import { DayRange, findExpenseRangePreset } from "@/src/helper/periodHelper";
 import { CaptionSet } from "@/src/constants/captions";
 import { useCaptions } from "@/src/hooks/useCaptions";
 import { formatCaption } from "@/src/context/CaptionsContext";
 
 type Props = {
-    dateRange: DateRange,
+    dateRange: DayRange,
     query: string,
     category: string,
     now: Date,
@@ -17,7 +16,7 @@ type Props = {
     children: ReactNode,
 }
 
-const describeActiveRange = (range: DateRange, now: Date, captions: CaptionSet) => {
+const describeActiveRange = (range: DayRange, now: Date, captions: CaptionSet) => {
     if (!range.from && !range.to) {
         return null;
     }
@@ -48,13 +47,13 @@ export default function FilterPanel({ dateRange, query, category, now, onClear, 
                 onClick={() => setOpen(current => !current)}
                 className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-                <SlidersHorizontal className="h-5 w-5 shrink-0 text-crimson" aria-hidden="true" />
+                <SlidersHorizontal className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-gray-900">{captions.expenses.filtersLabel}</span>
                     <span className="block truncate text-xs text-gray-500">{summary}</span>
                 </span>
                 {activeCount > 0 && (
-                    <span className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-crimson px-1.5 text-xs font-semibold tabular-nums text-white">
+                    <span className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-brand px-1.5 text-xs font-semibold tabular-nums text-white">
                         <span aria-hidden="true">{activeCount}</span>
                         <span className="sr-only">{formatCaption(captions.expenses.activeFiltersAria, { count: activeCount })}</span>
                     </span>
@@ -68,7 +67,7 @@ export default function FilterPanel({ dateRange, query, category, now, onClear, 
                     <button
                         type="button"
                         onClick={onClear}
-                        className="-ml-2 -mt-1 min-h-[44px] justify-self-start rounded-md px-2 text-sm font-semibold text-crimson hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="-ml-2 -mt-1 min-h-[44px] justify-self-start rounded-md px-2 text-sm font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {captions.common.clearFilters}
                     </button>

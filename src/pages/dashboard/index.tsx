@@ -1,37 +1,36 @@
-import AppLayout from "@/src/layout/CommonLayout";
+import AppLayout from "@/src/layout/AppLayout";
 import { useEffect, useMemo, useState } from "react";
 import { getDashboardChartData, getDashboardDetails, getDashboardBarChartData } from "@/src/service/dashboard.service";
 import { getBudget, saveBudget } from "@/src/service/budget.service";
-import { DonutChartData, BarChartData, BudgetItem, BudgetResponse, DashBoardFilter } from "@/src/types";
+import { CategoryTotal, BarChartData, BudgetItem, BudgetResponse, PeriodRange } from "@/src/types";
 import { formatDateRange, formatShortDayWithYear } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
 import { CategoryDot } from "@/src/components/expense/CategoryTag";
 import {
   DEFAULT_PERIOD, PERIOD_PRESETS, PeriodPresetId,
-  getCustomRange, getLifetimeRange, getPeriodKey, getPreviousRange, getTimeseriesRange, isCyclePreset
+  getCustomRange, getLifetimeRange, getPeriodKey, getPreviousRange, getTimeseriesRange, isCyclePreset, DayRange, isDayRangeInvalid
 } from "@/src/helper/periodHelper";
 import BudgetCard from "@/src/components/dashboard/BudgetCard";
 import BudgetSheet from "@/src/components/dashboard/BudgetSheet";
 import LifetimeToggle from "@/src/components/dashboard/LifetimeToggle";
-import { DonutChart } from "@/src/components/dashboard/MonthlyExpenseChart";
+import { DonutChart } from "@/src/components/dashboard/DonutChart";
 import { BarChart } from "@/src/components/dashboard/BarChart";
 import PeriodPicker from "@/src/components/dashboard/PeriodPicker";
 import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
-import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
 import { useCaptions } from "@/src/hooks/useCaptions";
-import { CAPTION_SLOT, splitAtSlot, formatCaption } from "@/src/context/CaptionsContext";
+import { formatCaption, formatCaptionAround } from "@/src/context/CaptionsContext";
 import { CaptionSelector } from "@/src/constants/captions";
 
 type ResolvedPeriod = {
   selectLabel: CaptionSelector,
   selectCompareLabel: CaptionSelector,
-  range: DashBoardFilter,
-  previous: DashBoardFilter,
+  range: PeriodRange,
+  previous: PeriodRange,
 }
 
-const resolvePeriod = (preset: PeriodPresetId, custom: DateRange, now: Date): ResolvedPeriod | null => {
+const resolvePeriod = (preset: PeriodPresetId, custom: DayRange, now: Date): ResolvedPeriod | null => {
   if (preset === "custom") {
-    if (!custom.from || !custom.to || isDateRangeInvalid(custom)) {
+    if (!custom.from || !custom.to || isDayRangeInvalid(custom)) {
       return null;
     }
     const range = getCustomRange(custom.from, custom.to);
@@ -43,17 +42,17 @@ const resolvePeriod = (preset: PeriodPresetId, custom: DateRange, now: Date): Re
 
 type Summary = { total: number, previousTotal: number };
 
-const sortByAmount = (data: DonutChartData[] | null | undefined) =>
+const sortByAmount = (data: CategoryTotal[] | null | undefined) =>
   [...(data ?? [])].sort((a, b) => (b.totalAmount ?? 0) - (a.totalAmount ?? 0));
 
 export default function Dashboard() {
   const { captions } = useCaptions();
   const [now] = useState(() => new Date());
   const [preset, setPreset] = useState<PeriodPresetId>(DEFAULT_PERIOD);
-  const [customRange, setCustomRange] = useState<DateRange>({ from: "", to: "" });
+  const [customRange, setCustomRange] = useState<DayRange>({ from: "", to: "" });
 
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [categoryData, setCategoryData] = useState<DonutChartData[]>([]);
+  const [categoryData, setCategoryData] = useState<CategoryTotal[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [trendData, setTrendData] = useState<BarChartData[]>([]);
 
@@ -79,7 +78,7 @@ export default function Dashboard() {
     ])
       .then(([details, categories]) => {
         if (cancelled) return;
-        setSummary({ total: details?.currentMonthExpense ?? 0, previousTotal: details?.previousExpense ?? 0 });
+        setSummary({ total: details?.total ?? 0, previousTotal: details?.previousTotal ?? 0 });
         setCategoryData(sortByAmount(categories));
       })
       .catch(console.error)
@@ -92,7 +91,7 @@ export default function Dashboard() {
   }, [period, expensesVersion]);
 
   const [lifetime, setLifetime] = useState<boolean>(false);
-  const [lifetimeData, setLifetimeData] = useState<DonutChartData[] | null>(null);
+  const [lifetimeData, setLifetimeData] = useState<CategoryTotal[] | null>(null);
   const [lifetimeLoading, setLifetimeLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -186,7 +185,7 @@ export default function Dashboard() {
         <div className="mx-auto grid w-full max-w-xl gap-3 px-1 pb-8 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5">
           {toggle}
 
-          <section className="grid gap-1 rounded-2xl bg-crimson p-4 text-white shadow-sm sm:p-5" aria-live="polite">
+          <section className="grid gap-1 rounded-2xl bg-brand p-4 text-white shadow-sm sm:p-5" aria-live="polite">
             <span className="text-xs font-semibold tracking-wide text-teal-100">{captions.dashboard.lifetimeHeroLabel}</span>
             <span className={`text-4xl font-bold tracking-tight tabular-nums transition-opacity ${hasLifetime && lifetimeLoading ? "opacity-60" : ""}`}>
               {hasLifetime ? formatCurrency(lifetimeTotal) : "—"}
@@ -217,7 +216,7 @@ export default function Dashboard() {
             onCustomRangeChange={setCustomRange}
           />
 
-          <section className="grid gap-1 rounded-2xl bg-crimson p-4 text-white shadow-sm sm:p-5" aria-live="polite">
+          <section className="grid gap-1 rounded-2xl bg-brand p-4 text-white shadow-sm sm:p-5" aria-live="polite">
             <span className="text-xs font-semibold tracking-wide text-teal-100">{period ? period.selectLabel(captions) : captions.dashboard.presetCustom}</span>
             <span className="text-4xl font-bold tracking-tight tabular-nums">
               {showValues ? formatCurrency(summary!.total) : "—"}
@@ -283,7 +282,7 @@ function ComparisonLine({ summary, compare }: { summary: Summary, compare: strin
   if (diff === 0) {
     return <span className="mt-1 text-xs text-teal-50">{formatCaption(captions.dashboard.comparisonSame, { compare })}</span>;
   }
-  const [before, after] = splitAtSlot(formatCaption(diff > 0 ? captions.dashboard.comparisonMore : captions.dashboard.comparisonLess, { amount: CAPTION_SLOT, compare }));
+  const [before, after] = formatCaptionAround(diff > 0 ? captions.dashboard.comparisonMore : captions.dashboard.comparisonLess, "amount", { compare });
   return (
     <span className="mt-1 text-xs text-teal-50">
       <span aria-hidden="true">{diff > 0 ? "▲" : "▼"}</span>{" "}
@@ -292,7 +291,7 @@ function ComparisonLine({ summary, compare }: { summary: Summary, compare: strin
   );
 }
 
-function CategoryBreakdown({ data, isLoading, emptyText }: { data: DonutChartData[], isLoading: boolean, emptyText: string }) {
+function CategoryBreakdown({ data, isLoading, emptyText }: { data: CategoryTotal[], isLoading: boolean, emptyText: string }) {
   const { captions } = useCaptions();
   return (
     <section className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
@@ -313,7 +312,7 @@ function CategoryBreakdown({ data, isLoading, emptyText }: { data: DonutChartDat
   );
 }
 
-function CategoryLegend({ data }: { data: DonutChartData[] }) {
+function CategoryLegend({ data }: { data: CategoryTotal[] }) {
   const { categoryName } = useCaptions();
   return (
     <ul className="grid min-w-0 gap-2 text-sm">
@@ -323,7 +322,7 @@ function CategoryLegend({ data }: { data: DonutChartData[] }) {
           <span className="truncate text-gray-900">{categoryName(String(item.category))}</span>
           <span className="font-semibold tabular-nums text-gray-900">
             {formatCurrency(item.totalAmount ?? 0)}
-            <span className="ml-1 font-normal text-gray-500">{Math.round(Number(item.part))}%</span>
+            <span className="ml-1 font-normal text-gray-500">{Math.round(item.percent)}%</span>
           </span>
         </li>
       ))}

@@ -1,28 +1,24 @@
 import { useState } from "react";
 import { Calendar, ChevronDown } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { formatDateRange } from "@/src/helper/dateTimeHelper";
-import { EXPENSE_RANGE_PRESETS, findExpenseRangePreset } from "@/src/helper/periodHelper";
-import DateRangeFilter, { DateRange } from "@/src/components/expense/DateRangeFilter";
+import { dayAfterYmd, formatDateRange, formatShortDayWithYear, parseYmd } from "@/src/helper/dateTimeHelper";
+import { DayRange, EXPENSE_RANGE_PRESETS, findExpenseRangePreset } from "@/src/helper/periodHelper";
+import DateRangeFilter from "@/src/components/expense/DateRangeFilter";
 import { CaptionSet } from "@/src/constants/captions";
 import { useCaptions } from "@/src/hooks/useCaptions";
 import { formatCaption } from "@/src/context/CaptionsContext";
 
 type Props = {
-    value: DateRange,
-    onChange: (value: DateRange) => void,
+    value: DayRange,
+    onChange: (value: DayRange) => void,
     now: Date,
     datesAlwaysVisible?: boolean,
 }
 
-const day = (ymd: string) => new Date(`${ymd}T00:00:00`);
-const dayAfter = (ymd: string) => { const d = day(ymd); d.setDate(d.getDate() + 1); return d; };
-const shortDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-export const describeRange = ({ from, to }: DateRange, captions: CaptionSet) => {
-    if (from && to) return formatDateRange(day(from), dayAfter(to));
-    if (from) return formatCaption(captions.expenses.rangeFrom, { date: shortDay.format(day(from)) });
-    if (to) return formatCaption(captions.expenses.rangeUntil, { date: shortDay.format(day(to)) });
+export const describeRange = ({ from, to }: DayRange, captions: CaptionSet) => {
+    if (from && to) return formatDateRange(parseYmd(from), dayAfterYmd(to));
+    if (from) return formatCaption(captions.expenses.rangeFrom, { date: formatShortDayWithYear(parseYmd(from)) });
+    if (to) return formatCaption(captions.expenses.rangeUntil, { date: formatShortDayWithYear(parseYmd(to)) });
     return captions.expenses.allDates;
 };
 
@@ -46,7 +42,7 @@ export default function RangeFilter({ value, onChange, now, datesAlwaysVisible =
                             "h-11 min-w-0 truncate rounded-full border px-2 text-sm font-semibold shadow-sm transition-colors sm:h-10 sm:shrink-0 sm:px-4",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                             selected
-                                ? "border-transparent bg-crimson text-white"
+                                ? "border-transparent bg-brand text-white"
                                 : "border-gray-200 bg-white text-gray-700 hover:bg-accent"
                         )}
                     >

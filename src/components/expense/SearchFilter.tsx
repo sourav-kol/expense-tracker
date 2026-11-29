@@ -85,7 +85,7 @@ export function CategoryChips({ category, onCategoryChange }: { category: string
                         className={cn(
                             "flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-semibold shadow-sm transition-colors sm:h-10",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                            selected ? "border-transparent bg-crimson text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-accent"
+                            selected ? "border-transparent bg-brand text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-accent"
                         )}
                     >
                         {chip.key && <CategoryDot category={chip.key} className={cn("h-3 w-3 rounded-[3px]", selected && "ring-1 ring-white/80")} />}

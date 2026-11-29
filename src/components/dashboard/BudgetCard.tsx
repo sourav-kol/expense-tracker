@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { Budget, DonutChartData } from "@/src/types";
+import { Budget, CategoryTotal } from "@/src/types";
 import { cn } from "@/src/lib/utils";
 import { Button } from "@/src/components/ui/Button";
 import { CategoryDot } from "@/src/components/expense/CategoryTag";
@@ -9,7 +9,7 @@ import { CategoryBudgetRow, CategoryBudgetView, getCategoryBudgetView } from "@/
 import { formatCurrency } from "@/src/helper/stringHelper";
 import { formatLastDay, formatShortDay } from "@/src/helper/dateTimeHelper";
 import { CaptionSelector } from "@/src/constants/captions";
-import { CAPTION_SLOT, splitAtSlot, formatCaption } from "@/src/context/CaptionsContext";
+import { formatCaption, formatCaptionAround } from "@/src/context/CaptionsContext";
 import { useCaptions } from "@/src/hooks/useCaptions";
 
 type Props = {
@@ -17,7 +17,7 @@ type Props = {
     rangeStart: Date,
     rangeEnd: Date,
     budget: Budget | null,
-    spentByCategory: DonutChartData[],
+    spentByCategory: CategoryTotal[],
     isCurrentCycle: boolean,
     onSetBudget: () => void,
 }
@@ -42,7 +42,7 @@ export default function BudgetCard({ periodLabel, rangeStart, rangeEnd, budget, 
                     <button
                         type="button"
                         onClick={onSetBudget}
-                        className="-my-3 -mr-2 min-h-[44px] rounded-md px-2 text-sm font-semibold text-crimson hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="-my-3 -mr-2 min-h-[44px] rounded-md px-2 text-sm font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         {captions.budget.editBudgets}
                     </button>
@@ -85,16 +85,7 @@ function BudgetDetails({ view, rangeEnd, isCurrentCycle }: { view: CategoryBudge
                 <span className="text-[28px] font-bold leading-8 tracking-tight tabular-nums text-gray-950">{headline}</span>
                 <span className="text-sm text-gray-500 tabular-nums">{formatCaption(captions.budget.ofTotal, { amount: formatCurrency(view.totalBudget) })}</span>
             </div>
-            <div
-                className="h-3 overflow-hidden rounded-md bg-[#F3F4F6]"
-                role="progressbar"
-                aria-label={captions.budget.usedAria}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(barWidth(overall))}
-            >
-                <div className="h-full rounded-md transition-[width] duration-500" style={{ width: `${barWidth(overall)}%`, background: tone.bar }} />
-            </div>
+            <ProgressBar size="lg" percent={barWidth(overall)} color={tone.bar} label={captions.budget.usedAria} />
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums" style={{ background: tone.pillBg, color: tone.pillText }}>
                     {formatCaption(captions.budget.statusPill, { status: tone.selectLabel(captions), percent: Math.round(overall.percent) })}
@@ -118,7 +109,7 @@ function BudgetDetails({ view, rangeEnd, isCurrentCycle }: { view: CategoryBudge
                     {!expanded && view.overCount > 0 && <CountPill state="over" text={formatCaption(captions.budget.overCountPill, { count: view.overCount })} />}
                     {!expanded && view.nearCount > 0 && <CountPill state="near" text={formatCaption(captions.budget.nearCountPill, { count: view.nearCount })} />}
                 </span>
-                <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-crimson">
+                <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand">
                     {formatCaption(captions.budget.categoryToggle, { action: (expanded ? captions.common.hide : captions.common.show) })}
                     <Chevron className="h-4 w-4" aria-hidden="true" />
                 </span>
@@ -133,6 +124,22 @@ function BudgetDetails({ view, rangeEnd, isCurrentCycle }: { view: CategoryBudge
 
             {view.unbudgeted.total > 0 && <UnbudgetedNote total={view.unbudgeted.total} categories={view.unbudgeted.categories} />}
         </>
+    );
+}
+
+function ProgressBar({ percent, color, label, size = "sm" }: { percent: number, color: string, label: string, size?: "sm" | "lg" }) {
+    const shape = size === "lg" ? "h-3 rounded-md" : "h-1.5 rounded-full";
+    return (
+        <div
+            className={cn("overflow-hidden bg-gray-100", shape)}
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(percent)}
+        >
+            <div className={cn("h-full transition-[width] duration-500", size === "lg" ? "rounded-md" : "rounded-full")} style={{ width: `${percent}%`, background: color }} />
+        </div>
     );
 }
 
@@ -151,7 +158,7 @@ function CategoryRow({ row }: { row: CategoryBudgetRow }) {
     const tone = TONES[status.state];
     const isOver = status.state === "over";
     const name = categoryName(row.category);
-    const [beforeSpent, afterSpent] = splitAtSlot(formatCaption(captions.budget.spentOfBudget, { spent: CAPTION_SLOT, budget: formatCurrency(row.budget) }));
+    const [beforeSpent, afterSpent] = formatCaptionAround(captions.budget.spentOfBudget, "spent", { budget: formatCurrency(row.budget) });
 
     return (
         <li className="grid gap-1.5">
@@ -166,16 +173,7 @@ function CategoryRow({ row }: { row: CategoryBudgetRow }) {
                     {afterSpent}
                 </span>
             </div>
-            <div
-                className="h-1.5 overflow-hidden rounded-full bg-[#F3F4F6]"
-                role="progressbar"
-                aria-label={formatCaption(captions.budget.categoryUsedAria, { category: name })}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(barWidth(status))}
-            >
-                <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${barWidth(status)}%`, background: tone.bar }} />
-            </div>
+            <ProgressBar percent={barWidth(status)} color={tone.bar} label={formatCaption(captions.budget.categoryUsedAria, { category: name })} />
             <div className="flex items-center justify-between gap-3 text-xs tabular-nums">
                 <span className="text-gray-500">{formatCaption(captions.budget.percentUsed, { percent: Math.round(status.percent) })}</span>
                 {isOver ? (
@@ -207,16 +205,7 @@ function UnbudgetedRow({ category, spent }: { category: string, spent: number })
                 </span>
             </div>
             {isOver && (
-                <div
-                    className="h-1.5 overflow-hidden rounded-full bg-[#F3F4F6]"
-                    role="progressbar"
-                    aria-label={formatCaption(captions.budget.categoryUsedAria, { category: name })}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={100}
-                >
-                    <div className="h-full w-full rounded-full" style={{ background: TONES.over.bar }} />
-                </div>
+                <ProgressBar percent={100} color={TONES.over.bar} label={formatCaption(captions.budget.categoryUsedAria, { category: name })} />
             )}
             <div className="flex items-center justify-between gap-3 text-xs tabular-nums">
                 <span className="text-gray-500">{captions.budget.noBudgetRow}</span>
@@ -230,11 +219,10 @@ function UnbudgetedRow({ category, spent }: { category: string, spent: number })
 
 function UnbudgetedNote({ total, categories }: { total: number, categories: string[] }) {
     const { captions, categoryName } = useCaptions();
-    const [before, after] = splitAtSlot(formatCaption(captions.budget.unbudgetedNote, {
+    const [before, after] = formatCaptionAround(captions.budget.unbudgetedNote, "amount", {
         count: categories.length,
-        amount: CAPTION_SLOT,
         names: categories.map(categoryName).join(", "),
-    }));
+    });
 
     return (
         <p className="rounded-xl bg-gray-100 px-3 py-2.5 text-xs leading-5 text-gray-600">

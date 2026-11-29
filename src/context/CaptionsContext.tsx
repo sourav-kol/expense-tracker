@@ -10,12 +10,7 @@ const isDevelopment = process.env.NODE_ENV !== "production";
 
 const PLACEHOLDER_PATTERN = /\{(\w+)\}/g;
 
-export const CAPTION_SLOT = "\u0000";
-
-export const splitAtSlot = (text: string): [string, string] => {
-    const index = text.indexOf(CAPTION_SLOT);
-    return index === -1 ? [text, ""] : [text.slice(0, index), text.slice(index + CAPTION_SLOT.length)];
-};
+const CAPTION_SLOT = "\u0000";
 
 export const formatCaption = (caption: string | PluralCaption, params?: CaptionParams): string => {
     const template = typeof caption === "string"
@@ -30,6 +25,12 @@ export const formatCaption = (caption: string | PluralCaption, params?: CaptionP
         }
         return match;
     });
+};
+
+export const formatCaptionAround = (caption: string | PluralCaption, slotName: string, params?: CaptionParams): [string, string] => {
+    const text = formatCaption(caption, { ...params, [slotName]: CAPTION_SLOT });
+    const index = text.indexOf(CAPTION_SLOT);
+    return index === -1 ? [text, ""] : [text.slice(0, index), text.slice(index + CAPTION_SLOT.length)];
 };
 
 const createCaptionsValue = (captions: CaptionSet): CaptionsContextValue => {

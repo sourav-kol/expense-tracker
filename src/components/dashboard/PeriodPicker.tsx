@@ -1,14 +1,14 @@
 import { CalendarCheck, CalendarDays, CalendarMinus, CalendarRange, History, LucideIcon, RefreshCcw } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/components/ui/Select";
-import DateRangeFilter, { DateRange } from "@/src/components/expense/DateRangeFilter";
-import { PERIOD_PRESETS, PeriodPresetId } from "@/src/helper/periodHelper";
+import DateRangeFilter from "@/src/components/expense/DateRangeFilter";
+import { DayRange, PERIOD_PRESETS, PeriodPresetId } from "@/src/helper/periodHelper";
 import { useCaptions } from "@/src/hooks/useCaptions";
 
 type Props = {
     preset: PeriodPresetId,
-    customRange: DateRange,
+    customRange: DayRange,
     onPresetChange: (preset: PeriodPresetId) => void,
-    onCustomRangeChange: (range: DateRange) => void,
+    onCustomRangeChange: (range: DayRange) => void,
 }
 
 const PERIOD_ICONS: Record<PeriodPresetId, LucideIcon> = {
@@ -24,7 +24,7 @@ function PeriodOption({ id, label }: { id: PeriodPresetId, label: string }) {
     const Icon = PERIOD_ICONS[id];
     return (
         <span className="flex items-center gap-2.5">
-            <Icon className="h-4 w-4 shrink-0 text-crimson" aria-hidden="true" />
+            <Icon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
             {label}
         </span>
     );

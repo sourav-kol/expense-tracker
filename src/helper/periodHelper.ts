@@ -1,6 +1,7 @@
-import { DashBoardFilter } from "@/src/types";
+import { PeriodRange } from "@/src/types";
 import { BILLING_CONFIG } from "@/src/helper/billingHelper";
 import { CaptionSelector } from "@/src/constants/captions";
+import { dayAfterYmd, parseYmd } from "@/src/helper/dateTimeHelper";
 
 export const BILLING_CYCLE_DAY = BILLING_CONFIG.billingCycleDay;
 
@@ -8,9 +9,9 @@ export type PeriodPresetId = "today" | "billing" | "lastBilling" | "month" | "la
 
 export const isCyclePreset = (id: PeriodPresetId) => id === "billing" || id === "lastBilling";
 
-export const getPeriodKey = (range: DashBoardFilter) => toYmd(new Date(range.startDate));
+export const getPeriodKey = (range: PeriodRange) => toYmd(new Date(range.startDate));
 
-export const getBillingRange = (now: Date, offset = 0): DashBoardFilter => {
+export const getBillingRange = (now: Date, offset = 0): PeriodRange => {
     const startMonth = (now.getDate() >= BILLING_CYCLE_DAY ? now.getMonth() : now.getMonth() - 1) + offset;
     return {
         startDate: new Date(now.getFullYear(), startMonth, BILLING_CYCLE_DAY),
@@ -18,33 +19,32 @@ export const getBillingRange = (now: Date, offset = 0): DashBoardFilter => {
     };
 };
 
-export const getDayRange = (now: Date, offset = 0): DashBoardFilter => ({
+export const getDayRange = (now: Date, offset = 0): PeriodRange => ({
     startDate: new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset),
     endDate: new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset + 1)
 });
 
-export const getLifetimeRange = (now: Date): DashBoardFilter => ({
+export const getLifetimeRange = (now: Date): PeriodRange => ({
     startDate: new Date(0),
     endDate: getDayRange(now).endDate
 });
 
-export const getMonthRange =(now: Date, offset = 0): DashBoardFilter => ({
+export const getMonthRange =(now: Date, offset = 0): PeriodRange => ({
     startDate: new Date(now.getFullYear(), now.getMonth() + offset, 1),
     endDate: new Date(now.getFullYear(), now.getMonth() + offset + 1, 1)
 });
 
-export const getTimeseriesRange = (now: Date): DashBoardFilter => ({
+export const getTimeseriesRange = (now: Date): PeriodRange => ({
     startDate: new Date(now.getFullYear(), now.getMonth() - 3, BILLING_CYCLE_DAY),
     endDate: new Date(now.getFullYear(), now.getMonth(), BILLING_CYCLE_DAY)
 });
 
-export const getCustomRange = (from: string, to: string): DashBoardFilter => {
-    const endDate = new Date(`${to}T00:00:00`);
-    endDate.setDate(endDate.getDate() + 1);
-    return { startDate: new Date(`${from}T00:00:00`), endDate };
-};
+export const getCustomRange = (from: string, to: string): PeriodRange => ({
+    startDate: parseYmd(from),
+    endDate: dayAfterYmd(to),
+});
 
-export const getPreviousRange = (range: DashBoardFilter): DashBoardFilter => {
+export const getPreviousRange = (range: PeriodRange): PeriodRange => {
     const start = new Date(range.startDate).getTime();
     const length = new Date(range.endDate).getTime() - start;
     return { startDate: new Date(start - length), endDate: new Date(start) };
@@ -54,8 +54,8 @@ export type PeriodPreset = {
     id: Exclude<PeriodPresetId, "custom">,
     selectLabel: CaptionSelector,
     selectCompareLabel: CaptionSelector,
-    range: (now: Date) => DashBoardFilter,
-    previous: (now: Date) => DashBoardFilter,
+    range: (now: Date) => PeriodRange,
+    previous: (now: Date) => PeriodRange,
 };
 
 export const PERIOD_PRESETS: PeriodPreset[] = [
@@ -76,6 +76,9 @@ const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(
 export const getWeekStart = (d: Date) => addDays(d, -d.getDay());
 
 export type DayRange = { from: string, to: string };
+
+export const isDayRangeInvalid = (range: DayRange) =>
+    Boolean(range.from && range.to && range.from > range.to);
 
 export type ExpenseRangePresetId = "all" | "thisWeek" | "last4Weeks";
 

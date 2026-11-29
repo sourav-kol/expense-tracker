@@ -17,8 +17,9 @@ import { signIn } from "@/src/service/auth.service";
 import AuthLayout from '@/src/components/auth/Layout';
 import { useRouter } from 'next/router';
 import { useCaptions } from '@/src/hooks/useCaptions';
+import { TOKEN_STORAGE_KEY } from '@/src/constants/appConstants';
 
-import AppLayout from "@/src/layout/CommonLayout";
+import AppLayout from "@/src/layout/AppLayout";
 
 export default function SignInPage() {
     const router = useRouter();
@@ -38,7 +39,7 @@ export default function SignInPage() {
     const onFinish = (data: SignIn) => {
         signIn(data).then((res: string) => {
             if (res) {
-                localStorage.setItem('token', res);
+                localStorage.setItem(TOKEN_STORAGE_KEY, res);
                 router.push('/dashboard');
             } else {
                 setSubmitDisabled(false);

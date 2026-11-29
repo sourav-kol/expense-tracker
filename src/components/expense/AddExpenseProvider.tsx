@@ -2,9 +2,9 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { useRouter } from "next/router";
 import { Plus } from "lucide-react";
 import { Expense } from "@/src/types";
-import { createExpenses } from "@/src/service/expense.service";
+import { createExpense } from "@/src/service/expense.service";
 import { Button } from "@/src/components/ui/Button";
-import AddExpenseDrawer from "@/src/components/expense/AddDrawer";
+import AddExpenseDrawer from "@/src/components/expense/AddExpenseDrawer";
 import { useCaptions } from "@/src/hooks/useCaptions";
 
 type AddExpenseContextValue = {
@@ -30,13 +30,10 @@ export default function AddExpenseProvider({ children }: { children: React.React
     const openAddExpense = useCallback(() => setOpen(true), []);
     const value = useMemo(() => ({ openAddExpense, expensesVersion }), [openAddExpense, expensesVersion]);
 
-    const onFinish = (expense: Expense) => {
-        createExpenses(expense)
-            .then(() => {
-                setOpen(false);
-                setExpensesVersion(v => v + 1);
-            })
-            .catch(console.error);
+    const saveExpense = async (expense: Expense) => {
+        await createExpense(expense);
+        setOpen(false);
+        setExpensesVersion(v => v + 1);
     };
 
     return (
@@ -56,9 +53,9 @@ export default function AddExpenseProvider({ children }: { children: React.React
 
             {open && (
                 <AddExpenseDrawer
-                    openDrawer={open}
-                    toggleDrawer={() => setOpen(o => !o)}
-                    onFinish={onFinish}
+                    open={open}
+                    onClose={() => setOpen(false)}
+                    onSubmit={saveExpense}
                 />
             )}
         </AddExpenseContext.Provider>

@@ -1,17 +1,24 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { aggregateExpensesInRange } from '@/src/model/expense';
-import { DonutChartData } from "@/src/types";
+import { CategoryTotal } from "@/src/types";
 import { withAuth, withDb } from '@/src/helper/authMiddleware';
+import { toDate } from '@/src/helper/apiParsers';
 
 const handler = async function handler(
     req: NextApiRequest,
-    res: NextApiResponse<DonutChartData[] | string>
+    res: NextApiResponse<CategoryTotal[] | string>
 ) {
     if (req.method !== 'POST') {
         return res.status(405).json("Method not allowed");
     }
 
-    const response = await aggregateExpensesInRange(req.body.startDate, req.body.endDate, [
+    const start = toDate(req.body.startDate);
+    const end = toDate(req.body.endDate);
+    if (!start || !end) {
+        return res.status(400).json("startDate and endDate are required ISO dates");
+    }
+
+    const response = await aggregateExpensesInRange(start, end, [
         {
             $group: {
                 _id: "$category",
@@ -28,8 +35,8 @@ const handler = async function handler(
     ]);
 
     const sum = response.reduce((acc, curr) => acc + curr.totalAmount, 0);
-    const result: DonutChartData[] = response.map((item) => ({
-        part: ((item.totalAmount / sum) * 100).toString(),
+    const result: CategoryTotal[] = response.map((item) => ({
+        percent: (item.totalAmount / sum) * 100,
         category: item.category,
         totalAmount: item.totalAmount
     }));

@@ -1,4 +1,4 @@
-import { BudgetItem, DonutChartData } from "@/src/types";
+import { BudgetItem, CategoryTotal } from "@/src/types";
 import { BudgetStatus, getBudgetStatus } from "@/src/helper/budgetHelper";
 import { CATEGORY_KEYS } from "@/src/constants/appConstants";
 
@@ -11,7 +11,6 @@ export type CategoryBudgetRow = {
 
 export type CategoryBudgetView = {
     totalBudget: number,
-    spentInBudgeted: number,
     overall: BudgetStatus,
     rows: CategoryBudgetRow[],
     overCount: number,
@@ -20,7 +19,7 @@ export type CategoryBudgetView = {
     unbudgetedRows: { category: string, spent: number }[],
 }
 
-export const getCategoryBudgetView = (items: BudgetItem[], spentByCategory: DonutChartData[]): CategoryBudgetView => {
+export const getCategoryBudgetView = (items: BudgetItem[], spentByCategory: CategoryTotal[]): CategoryBudgetView => {
     const spentMap = new Map<string, number>();
     for (const entry of spentByCategory) {
         const key = String(entry.category);
@@ -44,20 +43,17 @@ export const getCategoryBudgetView = (items: BudgetItem[], spentByCategory: Donu
         .map(category => ({ category, spent: spentMap.get(category) ?? 0 }))
         .sort((a, b) => b.spent - a.spent);
 
-    const unbudgetedEntries = Array.from(spentMap.entries())
-        .filter(([category, amount]) => !budgeted.has(category) && amount > 0)
-        .sort((a, b) => b[1] - a[1]);
+    const unbudgetedSpent = unbudgetedRows.filter(row => row.spent > 0);
 
     return {
         totalBudget,
-        spentInBudgeted,
         overall: getBudgetStatus(spentInBudgeted, totalBudget),
         rows,
-        overCount: rows.filter(row => row.status.state === "over").length + unbudgetedRows.filter(row => row.spent > 0).length,
+        overCount: rows.filter(row => row.status.state === "over").length + unbudgetedSpent.length,
         nearCount: rows.filter(row => row.status.state === "near").length,
         unbudgeted: {
-            total: unbudgetedEntries.reduce((sum, [, amount]) => sum + amount, 0),
-            categories: unbudgetedEntries.map(([category]) => category),
+            total: unbudgetedSpent.reduce((sum, row) => sum + row.spent, 0),
+            categories: unbudgetedSpent.map(row => row.category),
         },
         unbudgetedRows,
     };

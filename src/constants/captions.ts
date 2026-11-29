@@ -25,7 +25,6 @@ export const CAPTIONS = {
     navigation: {
         dashboard: "Dashboard",
         expenses: "Expenses",
-        report: "Report",
     },
     auth: {
         signIn: "Sign in",
@@ -183,6 +182,7 @@ export const CAPTIONS = {
         amountError: "Enter an amount greater than 0",
         notesError: "Notes can't be longer than 500 characters",
         save: "Save expense",
+        saveFailedError: "Couldn't save the expense. Check your connection and try again.",
     },
     expenseDetail: {
         pageTitle: "Expense",
