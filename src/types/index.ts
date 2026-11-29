@@ -1,12 +1,3 @@
-// export type Blog = {
-//     Icon: number,
-//     Title: string,
-//     ShortDescription: string,
-//     PublishedDate: string,
-//     Likes: number,
-//     Shares: number
-// }
-
 export type NavItem = {
     Key: string,
     Label: string
@@ -20,7 +11,6 @@ export type Expense = {
     _id: String,
     title: string,
     category: Category | string, //todo: fix this
-    // date: string, //todo: change to date type
     amount: number,
     createdDate: string,
     notes?: string

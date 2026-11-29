@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Doughnut } from 'react-chartjs-2';
 import { DefaultCategory } from '@/src/constants/AppConstants';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
@@ -15,21 +15,10 @@ type Props = {
 
 export const DonutChart = (prop: Props) => {
   const { chartData } = prop;
-  const [dataSet, setData] = useState<string[]>([]);
-  const [chartLabel, setChartLabel] = useState<string[]>([]);
-  const [colors, setColors] = useState<string[]>([]);
+  const colors = useMemo(() => generateDistinctColors(chartData?.length || 0), [chartData]);
 
-  useEffect(() => {
-    if (dataSet && chartLabel) {
-      setData(chartData?.map(item => item.part.toString()));
-      setChartLabel(chartData?.map(item => item.category));
-      setColors(generateDistinctColors(chartData?.length || 0));
-    }
-    
-  }, [chartData]);
-  
   const data = {
-    labels: chartLabel.map(item => DefaultCategory[item] || item),
+    labels: (chartData ?? []).map(item => DefaultCategory[item.category] || item.category),
     datasets: [
       {
         data: chartData?.map(item => parseInt(item.part)),

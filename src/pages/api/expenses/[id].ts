@@ -1,33 +1,26 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { mongoInitialize } from '@/src/mongo-database/mongodb';
 import { ExpenseModel } from '@/src/model/expense';
-import { withAuth } from '@/src/helper/AuthMiddleware';
-//expense controller
-const handler =  async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<any> //todo: fix return type
-) {
-    try {
-        await mongoInitialize();
-        var { id } = req.query;
-        if (id) {
-            switch (req.method) {
-                case 'GET':
-                    //todo:
-                    //should be in BE service
-                    var result = await ExpenseModel.findById(id);
-                    res.status(200).json(result);
-                    break;
-            }
-            res.status(200).json(req.query);
-        }else{
-            res.status(500).json("Id cannot be null");
-        }
+import { Expense } from '@/src/types';
+import { withAuth, withDb } from '@/src/helper/AuthMiddleware';
 
-    } catch (err) {
-        res.status(500).json(JSON.stringify("error: " + err));
-        throw err;
+const handler = async function handler(
+    req: NextApiRequest,
+    res: NextApiResponse<Expense | string>
+) {
+    const { id } = req.query;
+    if (!id) {
+        return res.status(400).json("Id cannot be null");
     }
+
+    if (req.method !== 'GET') {
+        return res.status(405).json("Method not allowed");
+    }
+
+    const result = await ExpenseModel.findById(id);
+    if (!result) {
+        return res.status(404).json("Expense not found");
+    }
+    return res.status(200).json(result);
 }
 
-export default withAuth(handler);
+export default withAuth(withDb(handler));

@@ -17,16 +17,13 @@ import { signIn } from "@/src/service/auth.service";
 import AuthLayout from '@/src/components/auth/layout';
 import { useRouter } from 'next/router';
 
-interface SignInProps {
-
-}
+import AppLayout from "@/src/layout/commonLayout";
 
 const formSchema = z.object({
     code: z.string().min(3, {
         message: "code cannot be empty",
     })
 });
-import AppLayout from "@/src/layout/commonLayout";
 
 export default function SignInPage() {
     const router = useRouter();
@@ -41,13 +38,14 @@ export default function SignInPage() {
             if (res) {
                 localStorage.setItem('token', res);
                 router.push('/dashboard');
-            }else{
-                router.push('/auth/sign-in');
+            } else {
                 setSubmitDisabled(false);
                 //todo: show error message in toaster
             }
         }).catch((err: any) => {
-            console.log(err);
+            // invalid PIN (401) or server error: let the user retry
+            setSubmitDisabled(false);
+            console.error(err);
         });
     }
     const onSubmit: SubmitHandler<SignIn> = (data) => {

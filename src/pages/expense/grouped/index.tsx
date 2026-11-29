@@ -1,14 +1,13 @@
 'use client'
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import AppLayout from "@/src/layout/commonLayout";
-import { Expense, WeeklyExpenseSummary } from "@/src/types"; // Import the type we defined
+import { Expense, WeeklyExpenseSummary } from "@/src/types";
 import { getWeeklyGroupedExpenses } from "@/src/service/expense.service";
 import { formattedDate } from "@/src/helper/dateTimeHelper";
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/src/components/ui/table"
 
-// 1. Move Column Definition outside or wrap in useMemo
 const columnHelper = createColumnHelper<Expense>();
 const columns = [
   columnHelper.accessor('title', {
@@ -30,15 +29,17 @@ export default function Expenses() {
   const [weeklyData, setWeeklyData] = useState<WeeklyExpenseSummary[]>([]);
 
   useEffect(() => {
-    getWeeklyGroupedExpenses().then((res) => {
-      if (res) setWeeklyData(res);
-    });
+    getWeeklyGroupedExpenses()
+      .then((res) => {
+        if (res) setWeeklyData(res);
+      })
+      .catch(console.error);
   }, []);
 
   return (
     <AppLayout title="Expense">
       <div className="p-2 mt-4 space-y-8">
-        {weeklyData.map((week, index) => (
+        {weeklyData.map((week) => (
           <WeeklyTable key={`${week.year}-${week.weekNumber}`} weekData={week} router={router} />
         ))}
       </div>

@@ -1,4 +1,3 @@
-//todo: move to helper
 import FormData from "form-data";
 import Mailgun from "mailgun.js";
 
@@ -11,7 +10,7 @@ export const sendEmail = async (email:string, subject: string, body: string) => 
     try {
         const data = await mg.messages.create(process.env.SANDBOX_URL || "", {
             from: `Mailgun Sandbox <${email ?? process.env.SEND_EMAIL_FROM}>`,
-            to: [`SOURAV HARISHCHANDRA KOLAMBKAR <${process.env.EMAIL_TO}>`],
+            to: [process.env.EMAIL_TO || ""],
             subject: subject,
             html: body
         });

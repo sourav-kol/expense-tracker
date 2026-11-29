@@ -16,12 +16,13 @@ import { BarChartData } from '@/src/types';
 
 import { Months } from '@/src/constants/AppConstants';
 
+ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
+
 type Props = {
   chartData: BarChartData[];
 }
 
 export const BarChart = (prop: Props) => {
-  ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
 
   const data = {
     labels: prop.chartData.map(item => Months[parseInt(item.month.split('-')[1])-1]),

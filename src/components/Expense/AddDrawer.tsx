@@ -21,7 +21,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, SubmitHandler, SubmitErrorHandler } from "react-hook-form";
 import { z } from "zod";
 import { useEffect, useState } from "react";
-// import Spinner from "@/src/components/ui/spinner";
+import { DefaultCategory } from "@/src/constants/AppConstants";
 
 type Props = {
     openDrawer: boolean,
@@ -104,12 +104,10 @@ function AddExpenseDrawer(prop: Props) {
                                                     <SelectValue placeholder="Select a category" />
                                                 </SelectTrigger>
                                             </FormControl>
-                                            {/* todo: take from list */}
                                             <SelectContent className="w-full bg-white z-50">
-                                                <SelectItem className="w-full" value={"1"}>Food</SelectItem>
-                                                <SelectItem className="w-full" value={"2"}>Shopping</SelectItem>
-                                                <SelectItem className="w-full" value={"3"}>Bills</SelectItem>
-                                                <SelectItem className="w-full" value={"4"}>Entertainment</SelectItem>
+                                                {Object.entries(DefaultCategory).map(([value, label]) => (
+                                                    <SelectItem key={value} className="w-full" value={value}>{label}</SelectItem>
+                                                ))}
                                             </SelectContent>
                                         </Select>
                                         <FormMessage />

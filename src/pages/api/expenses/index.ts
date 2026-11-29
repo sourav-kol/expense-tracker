@@ -1,46 +1,33 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { mongoInitialize } from '@/src/mongo-database/mongodb';
 import { ExpenseModel } from '@/src/model/expense';
 import { v4 } from 'uuid';
 import { Expense, Paged } from "@/src/types";
-import { withAuth } from '@/src/helper/AuthMiddleware';
+import { withAuth, withDb } from '@/src/helper/AuthMiddleware';
 
-//expense controller
-const handler =  async function handler(
+const handler = async function handler(
     req: NextApiRequest,
-    res: NextApiResponse<any> //todo: fix return type
+    res: NextApiResponse<Paged<Expense> | string>
 ) {
-    try {
-        await mongoInitialize();
-        switch (req.method) {
-            case 'POST':
-                let reqBody = req.body;
-
-                let newExpense = await ExpenseModel.create({ //should be in BE service
-                    ...reqBody, _id: v4()
-                });
-                newExpense.save();
-                res.status(200).json("success!!");
-                break;
-            case 'GET':
-                //todo:
-                //should be in BE service
-                let pageSize: number = parseInt(req.query.pageSize as string) || 10;
-                let page: number = parseInt(req.query.page as string) || 1;
-
-                var expenses = await ExpenseModel.find({}).sort({ createdDate: 'desc' }).skip((page - 1) * pageSize).limit(pageSize);
-                var total = await ExpenseModel.countDocuments();
-                var result: Paged<Expense> = {
-                    data: expenses as Expense[],
-                    total: total
-                }
-                res.status(200).json(result);
-                break;
+    switch (req.method) {
+        case 'POST': {
+            await ExpenseModel.create({ ...req.body, _id: v4() });
+            return res.status(200).json("success!!");
         }
-    } catch (err) {
-        res.status(500).json(JSON.stringify("error: " + err));
-        throw err;
+        case 'GET': {
+            const pageSize: number = parseInt(req.query.pageSize as string) || 10;
+            const page: number = parseInt(req.query.page as string) || 1;
+
+            const expenses = await ExpenseModel.find({}).sort({ createdDate: 'desc' }).skip((page - 1) * pageSize).limit(pageSize);
+            const total = await ExpenseModel.countDocuments();
+            const result: Paged<Expense> = {
+                data: expenses as Expense[],
+                total: total
+            }
+            return res.status(200).json(result);
+        }
+        default:
+            return res.status(405).json("Method not allowed");
     }
 }
 
-export default withAuth(handler); 
+export default withAuth(withDb(handler));

@@ -10,10 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/ca
 import { TagsOutlined, DollarOutlined, ClockCircleOutlined, FileTextOutlined } from "@ant-design/icons";
 import { Button } from "@/src/components/ui/button";
 
-type Props = {
-
-}
-
 function ExpenseDetails() {
     const router = useRouter();
     const { id } = router.query;
@@ -26,9 +22,7 @@ function ExpenseDetails() {
                     var date = formattedDate(res?.createdDate);
                     setExpense({ ...res, createdDate: date });
                 })
-                .catch(error => {
-                    console.log(error);
-                });
+                .catch(console.error);
         }
     }, [id]);
 

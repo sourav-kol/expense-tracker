@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import AppLayout from "@/src/layout/commonLayout";
 import { Expense, Paged, Pagination } from "@/src/types";
 import { DefaultPaginationValue, DefaultCategory } from "@/src/constants/AppConstants";
-import { getExpenses, createExpenses, getWeeklyGroupedExpenses } from "@/src/service/expense.service";
+import { getExpenses, createExpenses } from "@/src/service/expense.service";
 import { formattedDate } from "@/src/helper/dateTimeHelper";
 import { Button } from "@/src/components/ui/button";
 import AddExpenseDrawer from "@/src/components/Expense/AddDrawer";
@@ -17,6 +17,39 @@ import {
 } from '@tanstack/react-table';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/src/components/ui/table"
 
+const defaultFilter: Pagination = {
+  page: DefaultPaginationValue.page,
+  pageSize: DefaultPaginationValue.pageSize
+}
+
+const columnHelper = createColumnHelper<Expense>();
+
+const columns = [
+  columnHelper.accessor(row => row.title, {
+    id: 'Title',
+    cell: info => <>{info.getValue()}</>
+  }),
+  columnHelper.accessor(row => row.category, {
+    id: 'Category',
+    cell: info => <>{info.getValue()}</>
+  }),
+  columnHelper.accessor(row => row.createdDate, {
+    id: 'Created Date',
+    cell: info => <>{info.getValue()}</>
+  }),
+  columnHelper.accessor(row => row.amount, {
+    id: 'Amount',
+    cell: info => <>{info.getValue()}</>
+  }),
+]
+
+// Formats raw expenses for display: readable date and category label.
+const toDisplayRows = (expenses: Expense[]): Expense[] =>
+  expenses.map(item => ({
+    ...item,
+    createdDate: formattedDate(item.createdDate),
+    category: DefaultCategory[item.category.toString()]
+  }));
 
 export default function Expenses() {
   const router = useRouter();
@@ -31,27 +64,30 @@ export default function Expenses() {
     setDrawer(!openDrawer);
   }
 
-  const defaultFilter: Pagination = {
-    page: DefaultPaginationValue.page,
-    pageSize: DefaultPaginationValue.pageSize
-  }
+  const getExpenseData = (filter: Pagination) => {
+    getExpenses(filter)
+      .then((res) => {
+        if (!res?.data) {
+          return;
+        }
+        setExpenseList({ ...res, data: toDisplayRows(res.data) });
+      })
+      .catch(console.error);
+  };
 
   const onFinish = (e: Expense) => {
     createExpenses(e)
-      .then(res => {
+      .then(() => {
         setDrawer(false);
         getExpenseData(defaultFilter)
-      }).catch(err => {
-        console.log(err);
-      })
+      }).catch(console.error)
   }
 
-  const onRowClick = (val: Expense, idx: number | undefined) => {
+  const onRowClick = (val: Expense) => {
     router.push(`/expense/${val._id}`)
   }
 
   useEffect(() => {
-    //api call
     getExpenseData(defaultFilter);
 
     return () => {
@@ -62,46 +98,6 @@ export default function Expenses() {
       setDrawer(false);
     }
   }, [])
-
-  const getExpenseData = (filter: Pagination) => {
-    getExpenses(filter).then((res) => {
-      if (!res?.data) {
-        return;
-      }
-      res.data = res.data.map(item => (
-        {
-          ...item,
-          createdDate: formattedDate(item.createdDate),
-          category: DefaultCategory[item.category.toString()]
-        }
-      )
-      );
-      setExpenseList(res);
-    });
-  };
-
-  const columnHelper = createColumnHelper<Expense>();
-
-  //todo: consider changing this 
-  //and using better way to define columns
-  const columns = [
-    columnHelper.accessor(row => row.title, {
-      id: 'Title',
-      cell: info => <>{info.getValue()}</>
-    }),
-    columnHelper.accessor(row => row.category, {
-      id: 'Category',
-      cell: info => <>{info.getValue()}</>
-    }),
-    columnHelper.accessor(row => row.createdDate, {
-      id: 'Created Date',
-      cell: info => <>{info.getValue()}</>
-    }),
-    columnHelper.accessor(row => row.amount, {
-      id: 'Amount',
-      cell: info => <>{info.getValue()}</>
-    }),
-  ]
 
   const table = useReactTable({
     data: expenseList.data,
@@ -134,7 +130,7 @@ export default function Expenses() {
           </TableHeader>
           <TableBody>
             {table.getRowModel().rows.map(row => (
-              <TableRow key={row.id} className="hover:bg-gray-50 px-2" onClick={() => onRowClick(row.original, row.index)}>
+              <TableRow key={row.id} className="hover:bg-gray-50 px-2" onClick={() => onRowClick(row.original)}>
                 {row.getVisibleCells().map(cell => (
                   <TableCell key={cell.id} className="px-4 py-3 border-b border-gray-200 text-sm text-gray-700">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -8,119 +8,86 @@ import { formattedDate } from "@/src/helper/dateTimeHelper";
 import { DonutChart } from "@/src/components/dashboard/MonthlyExpenseChart";
 import { BarChart } from "@/src/components/dashboard/BarChart";
 
+const BILLING_CYCLE_DAY = 12;
+
+// Calendar month containing `now`.
+const getCurrentMonthRange = (now: Date): DashBoardFilter => ({
+  startDate: new Date(now.getFullYear(), now.getMonth(), 1),
+  endDate: new Date(now.getFullYear(), now.getMonth() + 1)
+});
+
+// Billing cycle runs from the 12th of one month to the 12th of the next.
+const getBillingRange = (now: Date): DashBoardFilter => {
+  const startMonth = now.getDate() >= BILLING_CYCLE_DAY ? now.getMonth() : now.getMonth() - 1;
+  return {
+    startDate: new Date(now.getFullYear(), startMonth, BILLING_CYCLE_DAY),
+    endDate: new Date(now.getFullYear(), startMonth + 1, BILLING_CYCLE_DAY)
+  };
+};
+
+// Last three billing-aligned months, for the timeseries chart.
+const getTimeseriesRange = (now: Date): DashBoardFilter => ({
+  startDate: new Date(now.getFullYear(), now.getMonth() - 3, BILLING_CYCLE_DAY),
+  endDate: new Date(now.getFullYear(), now.getMonth(), BILLING_CYCLE_DAY)
+});
+
 export default function Dashboard() {
 
   const [dashBoardDetails, setDashBoardDetails] = useState<DashBoard>();
   const [billingExpense, setBillingExpense] = useState<DashBoard>();
 
-  const [dateRange, setDateRange] = useState<{ startDate: Date, endDate: Date }>();
-  const [billingDateRange, setBillingDateRange] = useState<{ billingStartDate: Date, billinEndDate: Date }>();
+  const [dateRange, setDateRange] = useState<DashBoardFilter>();
+  const [billingDateRange, setBillingDateRange] = useState<DashBoardFilter>();
 
   const [monthlyChartData, setMonthlyChartData] = useState<DonutChartData[]>([]);
   const [billlingChartData, setBillingChartData] = useState<DonutChartData[]>([]);
-
   const [billlingBarChartData, setBillingBarChartData] = useState<BarChartData[]>([]);
 
-
   useEffect(() => {
-    const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    const endOfMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1);
+    const now = new Date();
+    const monthFilter = getCurrentMonthRange(now);
+    const billingFilter = getBillingRange(now);
+    const timeseriesFilter = getTimeseriesRange(now);
 
-    //init
-    let startOfBillingMonth = new Date(new Date().getFullYear(), (new Date().getMonth() - 1), 12);
-    let endOfBillingMonth = new Date(new Date().getFullYear(), (new Date().getMonth()), 12);
+    setDateRange(monthFilter);
+    setBillingDateRange(billingFilter);
 
-    if (new Date().getDate() >= new Date(new Date().getFullYear(), (new Date().getMonth()), 12).getDate()) 
-    {
-      startOfBillingMonth = new Date(new Date().getFullYear(), (new Date().getMonth()), 12);
-      endOfBillingMonth = new Date(new Date().getFullYear(), (new Date().getMonth() + 1), 12);
-    }
+    getDashboardDetails(monthFilter)
+      .then(data => setDashBoardDetails({ ...data, totalExpense: "N/A" }))
+      .catch(console.error);
 
-    const timeseriesStartMonth = new Date(new Date().getFullYear(), (new Date().getMonth() - 3), 12);
-    const timeseriesEndMonth = new Date(new Date().getFullYear(), (new Date().getMonth()), 12);
+    getDashboardDetails(billingFilter)
+      .then(data => setBillingExpense({ ...data, totalExpense: "N/A" }))
+      .catch(console.error);
 
-    setDateRange({ startDate: startOfMonth, endDate: endOfMonth });
-    setBillingDateRange({ billingStartDate: startOfBillingMonth, billinEndDate: endOfBillingMonth });
+    getDashboardChartData(monthFilter)
+      .then(setMonthlyChartData)
+      .catch(console.error);
 
-    var filter: DashBoardFilter = {
-      startDate: startOfMonth,
-      endDate: endOfMonth
-    };
+    getDashboardChartData(billingFilter)
+      .then(setBillingChartData)
+      .catch(console.error);
 
-    var filterBillingExpense: DashBoardFilter = {
-      startDate: startOfBillingMonth,
-      endDate: endOfBillingMonth
-    };
-
-    var filterTimeseries: DashBoardFilter = {
-      startDate: timeseriesStartMonth,
-      endDate: timeseriesEndMonth
-    };
-
-    getDashboardDetails(filter)
-      .then(data => {
-        setDashBoardDetails({ ...data, totalExpense: "N/A" });
-      })
-
-    getDashboardDetails(filterBillingExpense)
-      .then(data => {
-        setBillingExpense({ ...data, totalExpense: "N/A" });
-      });
-
-    getDashboardChartData(filter)
-      .then(data => {
-        setMonthlyChartData(data);
-      });
-
-    getDashboardChartData(filterBillingExpense)
-      .then(data => {
-        setBillingChartData(data);
-      });
-
-    getDashboardBarChartData(filterTimeseries)
-      .then(data => {
-        setBillingBarChartData(data);
-      });
-
+    getDashboardBarChartData(timeseriesFilter)
+      .then(setBillingBarChartData)
+      .catch(console.error);
   }, []);
 
   return (
     <AppLayout title="Dashboard">
       <div className="flex flex-col lg:flex-row justify-center items-center gap-6 mb-6">
-        <Card className="w-11/12 md:w-5/12 max-w-md bg-crimson text-white">
-          <CardHeader>
-            <CardTitle className="font-bold">Expense This Month</CardTitle>
-            <p className="text-xs">
-              {dateRange &&
-                `${formattedDate(dateRange.startDate.toString())} - ${formattedDate(dateRange.endDate.toString())}`}
-            </p>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl">₹ {dashBoardDetails?.currentMonthExpense}</p>
-            <hr className="my-4 border-white/30" />
-            <CardContent className="flex justify-center items-center">
-              <DonutChart chartData={monthlyChartData} />
-            </CardContent>
-          </CardContent>
-        </Card>
-        <Card className="w-11/12 md:w-5/12 max-w-md bg-crimson text-white">
-          <CardHeader>
-            <CardTitle className="font-bold">Billing Expense</CardTitle>
-            <p className="text-xs">
-              {billingDateRange &&
-                `${formattedDate(billingDateRange.billingStartDate.toString())} - ${formattedDate(
-                  billingDateRange.billinEndDate.toString()
-                )}`}
-            </p>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl">₹ {billingExpense?.currentMonthExpense}</p>
-            <hr className="my-4 border-white/30" />
-            <CardContent className="flex justify-center items-center">
-              <DonutChart chartData={billlingChartData} />
-            </CardContent>
-          </CardContent>
-        </Card>
+        <SummaryCard
+          title="Expense This Month"
+          range={dateRange}
+          amount={dashBoardDetails?.currentMonthExpense}
+          chartData={monthlyChartData}
+        />
+        <SummaryCard
+          title="Billing Expense"
+          range={billingDateRange}
+          amount={billingExpense?.currentMonthExpense}
+          chartData={billlingChartData}
+        />
 
         {/* bar chart */}
         <Card className="w-11/12 md:w-5/12 max-w-md bg-crimson text-white">
@@ -139,3 +106,30 @@ export default function Dashboard() {
   );
 }
 
+type SummaryCardProps = {
+  title: string,
+  range?: DashBoardFilter,
+  amount?: number,
+  chartData: DonutChartData[]
+}
+
+function SummaryCard({ title, range, amount, chartData }: SummaryCardProps) {
+  return (
+    <Card className="w-11/12 md:w-5/12 max-w-md bg-crimson text-white">
+      <CardHeader>
+        <CardTitle className="font-bold">{title}</CardTitle>
+        <p className="text-xs">
+          {range &&
+            `${formattedDate(range.startDate.toString())} - ${formattedDate(range.endDate.toString())}`}
+        </p>
+      </CardHeader>
+      <CardContent>
+        <p className="text-2xl">₹ {amount}</p>
+        <hr className="my-4 border-white/30" />
+        <CardContent className="flex justify-center items-center">
+          <DonutChart chartData={chartData} />
+        </CardContent>
+      </CardContent>
+    </Card>
+  );
+}
