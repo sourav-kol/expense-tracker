@@ -1,12 +1,12 @@
 'use client'
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
-import AppLayout from "@/src/layout/commonLayout";
+import AppLayout from "@/src/layout/CommonLayout";
 import { Expense, WeeklyExpenseSummary } from "@/src/types";
 import { getWeeklyGroupedExpenses } from "@/src/service/expense.service";
 import { formattedDate } from "@/src/helper/dateTimeHelper";
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/src/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/src/components/ui/Table"
 
 const columnHelper = createColumnHelper<Expense>();
 const columns = [

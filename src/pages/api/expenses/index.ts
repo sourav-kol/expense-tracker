@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { ExpenseModel } from '@/src/model/expense';
 import { v4 } from 'uuid';
 import { Expense, Paged } from "@/src/types";
-import { withAuth, withDb } from '@/src/helper/AuthMiddleware';
+import { withAuth, withDb } from '@/src/helper/authMiddleware';
 
 const handler = async function handler(
     req: NextApiRequest,

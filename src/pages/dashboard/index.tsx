@@ -1,5 +1,5 @@
-import AppLayout from "@/src/layout/commonLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import AppLayout from "@/src/layout/CommonLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/Card";
 import { useEffect, useState } from "react";
 import { getDashboardChartData, getDashboardDetails, getDashboardBarChartData } from "@/src/service/dashboard.service";
 import { DonutChartData, BarChartData, DashBoard, DashBoardFilter } from "@/src/types";

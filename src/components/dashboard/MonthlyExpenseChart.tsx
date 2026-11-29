@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Doughnut } from 'react-chartjs-2';
-import { DefaultCategory } from '@/src/constants/AppConstants';
+import { DefaultCategory } from '@/src/constants/appConstants';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import { DonutChartData } from '@/src/types';
 import { generateDistinctColors } from '@/src/helper/generateColors';

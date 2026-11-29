@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { isTokenCodeValid } from '@/src/helper/AuthMiddleware';
+import { isTokenCodeValid } from '@/src/helper/authMiddleware';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<string>) {
     if (req.method !== 'GET') {

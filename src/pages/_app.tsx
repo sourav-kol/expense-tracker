@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { AppProps } from 'next/app'
-import NavigationBar from '@/src/components/Navigation/NavigationBar';
-import { Nav } from '@/src/constants/AppConstants';
+import NavigationBar from '@/src/components/navigation/NavigationBar';
+import { Nav } from '@/src/constants/appConstants';
 
 import '../public/global.css';
 

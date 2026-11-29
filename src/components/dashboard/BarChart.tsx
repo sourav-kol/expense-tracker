@@ -14,7 +14,7 @@ import {
 
 import { BarChartData } from '@/src/types';
 
-import { Months } from '@/src/constants/AppConstants';
+import { Months } from '@/src/constants/appConstants';
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
 

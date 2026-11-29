@@ -1,14 +1,14 @@
 'use client'
 
 import { useState, useEffect } from "react"
-import AppLayout from "@/src/layout/commonLayout";
+import AppLayout from "@/src/layout/CommonLayout";
 import { Expense } from "@/src/types";
 import { useRouter } from "next/router"
 import { getExpenseById } from "@/src/service/expense.service";
 import { formattedDate } from "@/src/helper/dateTimeHelper";
-import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/Card";
 import { TagsOutlined, DollarOutlined, ClockCircleOutlined, FileTextOutlined } from "@ant-design/icons";
-import { Button } from "@/src/components/ui/button";
+import { Button } from "@/src/components/ui/Button";
 
 function ExpenseDetails() {
     const router = useRouter();

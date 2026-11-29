@@ -6,18 +6,18 @@ import {
     FormItem,
     FormLabel,
     FormMessage,
-} from "@/src/components/ui/form";
+} from "@/src/components/ui/Form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, SubmitHandler, SubmitErrorHandler } from "react-hook-form";
-import { Input } from "@/src/components/ui/input";
+import { Input } from "@/src/components/ui/Input";
 import { z } from "zod";
 import { SignIn } from "@/src/types";
-import { Button } from "@/src/components/ui/button";
+import { Button } from "@/src/components/ui/Button";
 import { signIn } from "@/src/service/auth.service";
-import AuthLayout from '@/src/components/auth/layout';
+import AuthLayout from '@/src/components/auth/Layout';
 import { useRouter } from 'next/router';
 
-import AppLayout from "@/src/layout/commonLayout";
+import AppLayout from "@/src/layout/CommonLayout";
 
 const formSchema = z.object({
     code: z.string().min(3, {

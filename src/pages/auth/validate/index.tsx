@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { Button } from '@/src/components/ui/button';
-import AppLayout from '@/src/layout/commonLayout';
-import { Card } from '@/src/components/ui/card';
-import AuthLayout from '@/src/components/auth/layout';
+import { Button } from '@/src/components/ui/Button';
+import AppLayout from '@/src/layout/CommonLayout';
+import { Card } from '@/src/components/ui/Card';
+import AuthLayout from '@/src/components/auth/Layout';
 import { ValidateToken } from '@/src/service/auth.service';
 
 const MagicLinkValidation = () => {

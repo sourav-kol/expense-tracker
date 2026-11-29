@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { aggregateExpensesInRange } from '@/src/model/expense';
 import { DashBoard } from "@/src/types";
-import { withAuth, withDb } from '@/src/helper/AuthMiddleware';
+import { withAuth, withDb } from '@/src/helper/authMiddleware';
 
 const handler = async function handler(
     req: NextApiRequest,
