@@ -5,13 +5,12 @@ import AppLayout from "@/src/layout/CommonLayout";
 import { Expense, ExpenseFilter, Paged, WeeklyExpenseSummary } from "@/src/types";
 import { DefaultPaginationValue, PageSizeOptions } from "@/src/constants/appConstants";
 import CategoryTag from "@/src/components/expense/CategoryTag";
-import { getExpenses, createExpenses, getWeeklyGroupedExpenses } from "@/src/service/expense.service";
+import { getExpenses, getWeeklyGroupedExpenses } from "@/src/service/expense.service";
 import { formattedDate, formatDateRange } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
 import { findExpenseRangePreset, getWeekStart } from "@/src/helper/periodHelper";
-import { Button } from "@/src/components/ui/Button";
 import Pagination from "@/src/components/ui/Pagination";
-import AddExpenseDrawer from "@/src/components/expense/AddDrawer";
+import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
 import RangeFilter from "@/src/components/expense/RangeFilter";
 import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
 
@@ -78,8 +77,12 @@ export default function Expenses() {
   const [page, setPage] = useState<number>(DefaultPaginationValue.page);
   const [pageSize, setPageSize] = useState<number>(DefaultPaginationValue.pageSize);
   const [dateRange, setDateRange] = useState<DateRange>({ from: "", to: "" });
-  const [reloadKey, setReloadKey] = useState<number>(0);
-  const [openDrawer, setDrawer] = useState<boolean>(false);
+  const { expensesVersion } = useAddExpense();
+
+  // A new expense (added from the app-wide button) is listed first: jump back to page 1.
+  useEffect(() => {
+    if (expensesVersion > 0) setPage(1);
+  }, [expensesVersion]);
 
   const rangeInvalid = isDateRangeInvalid(dateRange);
   // "Last 4 weeks" shows the range grouped by week, in full; everything else is a paged list.
@@ -113,11 +116,7 @@ export default function Expenses() {
     return () => {
       cancelled = true;
     };
-  }, [page, pageSize, dateRange, rangeInvalid, groupByWeek, reloadKey]);
-
-  const toggleDrawer = () => {
-    setDrawer(!openDrawer);
-  }
+  }, [page, pageSize, dateRange, rangeInvalid, groupByWeek, expensesVersion]);
 
   const onDateRangeChange = (range: DateRange) => {
     setDateRange(range);
@@ -128,16 +127,6 @@ export default function Expenses() {
     setPageSize(size);
     setPage(1);
   };
-
-  const onFinish = (e: Expense) => {
-    createExpenses(e)
-      .then(() => {
-        setDrawer(false);
-        // newest expenses are listed first, so show page 1 and refetch even if already there
-        setPage(1);
-        setReloadKey(key => key + 1);
-      }).catch(console.error)
-  }
 
   const onRowClick = (val: Expense) => {
     router.push(`/expense/${val._id}`)
@@ -158,15 +147,14 @@ export default function Expenses() {
       ? "No expenses in this date range."
       : `No expenses yet. ${addHint}`;
 
-  // Mobile first: one stacked list with a floating add button; table and inline button from `sm`.
+  // Mobile first: one stacked list; table from `sm`. Adding is the app-wide floating button.
   return (
     <AppLayout title="Expenses">
-      <div className="flex flex-col gap-3 px-2 mb-3 sm:flex-row sm:items-start sm:justify-between sm:mb-4">
-        <Button onClick={toggleDrawer} className="hidden sm:inline-flex">+ Add Expense</Button>
+      <div className="mb-3 flex px-2 sm:mb-4 sm:justify-end">
         <RangeFilter value={dateRange} onChange={onDateRangeChange} now={now} />
       </div>
 
-      <div className="px-2 pb-24 space-y-4 sm:p-2">
+      <div className="px-2 space-y-4 sm:p-2">
         {groupByWeek ? (
           <WeekSections
             weeks={weeks}
@@ -211,7 +199,7 @@ export default function Expenses() {
                   {rows.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={columns.length} className="px-4 py-10 text-center text-sm text-gray-500">
-                        {statusMessage("Use + Add Expense to add your first one.")}
+                        {statusMessage("Use Add expense to add your first one.")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -240,18 +228,7 @@ export default function Expenses() {
           </>
         )}
       </div>
-
-      {/* phone: floating add button in thumb reach, clear of the home indicator */}
-      <Button
-        onClick={toggleDrawer}
-        aria-label="Add expense"
-        className="sm:hidden fixed z-20 h-14 w-14 rounded-full p-0 text-2xl font-light shadow-lg bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))]"
-      >
-        +
-      </Button>
-
-      {openDrawer && <AddExpenseDrawer openDrawer={openDrawer} toggleDrawer={toggleDrawer} onFinish={(e) => onFinish(e)} />}
-    </AppLayout >
+    </AppLayout>
   );
 }
 

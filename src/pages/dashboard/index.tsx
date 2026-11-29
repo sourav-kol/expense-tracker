@@ -14,6 +14,7 @@ import {
 import { DonutChart } from "@/src/components/dashboard/MonthlyExpenseChart";
 import { BarChart } from "@/src/components/dashboard/BarChart";
 import PeriodPicker from "@/src/components/dashboard/PeriodPicker";
+import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
 import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
 
 type ResolvedPeriod = {
@@ -50,12 +51,15 @@ export default function Dashboard() {
 
   const period = useMemo(() => resolvePeriod(preset, customRange, now), [preset, customRange, now]);
 
-  // Trend is independent of the selected period: load it once.
+  // Bumps when an expense is added from the app-wide button, so the numbers below refresh.
+  const { expensesVersion } = useAddExpense();
+
+  // Trend is independent of the selected period: load it once, and again after a new expense.
   useEffect(() => {
     getDashboardBarChartData(getTimeseriesRange(now))
       .then(data => setTrendData(data ?? []))
       .catch(console.error);
-  }, [now]);
+  }, [now, expensesVersion]);
 
   useEffect(() => {
     if (!period) {
@@ -79,7 +83,7 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [period]);
+  }, [period, expensesVersion]);
 
   const onPresetChange = (value: PeriodPresetId) => {
     setPreset(value);
