@@ -1,13 +1,20 @@
 'use client'
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
-import AppLayout from "@/src/layout/commonLayout";
-import { Expense, Paged, Pagination } from "@/src/types";
-import { DefaultPaginationValue, DefaultCategory } from "@/src/constants/AppConstants";
-import { getExpenses, createExpenses, getWeeklyGroupedExpenses } from "@/src/service/expense.service";
-import { formattedDate } from "@/src/helper/dateTimeHelper";
-import { Button } from "@/src/components/ui/button";
-import AddExpenseDrawer from "@/src/components/Expense/AddDrawer";
+import AppLayout from "@/src/layout/CommonLayout";
+import { Expense, ExpenseFilter, Paged, WeeklyExpenseSummary } from "@/src/types";
+import { DefaultPaginationValue, PageSizeOptions } from "@/src/constants/appConstants";
+import CategoryTag from "@/src/components/expense/CategoryTag";
+import { getExpenses, getWeeklyGroupedExpenses } from "@/src/service/expense.service";
+import { formattedDate, formatDateRange } from "@/src/helper/dateTimeHelper";
+import { formatCurrency } from "@/src/helper/stringHelper";
+import { findExpenseRangePreset, getWeekStart } from "@/src/helper/periodHelper";
+import Pagination from "@/src/components/ui/Pagination";
+import { Button } from "@/src/components/ui/Button";
+import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
+import RangeFilter from "@/src/components/expense/RangeFilter";
+import SearchFilter, { FilterSummary } from "@/src/components/expense/SearchFilter";
+import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
 
 import {
   createColumnHelper,
@@ -15,93 +22,130 @@ import {
   getCoreRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/src/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/src/components/ui/Table"
 
+const columnHelper = createColumnHelper<Expense>();
+
+const columns = [
+  columnHelper.accessor(row => row.title, {
+    id: 'Title',
+    cell: info => <>{info.getValue()}</>
+  }),
+  columnHelper.accessor(row => row.category, {
+    id: 'Category',
+    cell: info => <CategoryTag category={info.getValue()} />
+  }),
+  columnHelper.accessor(row => row.createdDate, {
+    id: 'Created Date',
+    cell: info => <>{info.getValue()}</>
+  }),
+  columnHelper.accessor(row => row.amount, {
+    id: 'Amount',
+    cell: info => <>{info.getValue()}</>
+  }),
+]
+
+const toDisplayRows = (expenses: Expense[]): Expense[] =>
+  expenses.map(item => ({
+    ...item,
+    createdDate: formattedDate(item.createdDate),
+  }));
+
+const toExpenseFilter = (range: DateRange): ExpenseFilter => {
+  const filter: ExpenseFilter = {};
+  if (range.from) {
+    filter.from = new Date(`${range.from}T00:00:00`).toISOString();
+  }
+  if (range.to) {
+    const dayAfter = new Date(`${range.to}T00:00:00`);
+    dayAfter.setDate(dayAfter.getDate() + 1);
+    filter.to = dayAfter.toISOString();
+  }
+  return filter;
+};
+
+const emptyList: Paged<Expense> = { data: [], total: 0, totalAmount: 0 };
 
 export default function Expenses() {
   const router = useRouter();
-  const [expenseList, setExpenseList] = useState<Paged<Expense>>({
-    data: [],
-    total: 0
-  });
-
-  const [openDrawer, setDrawer] = useState<boolean>(false);
-
-  const toggleDrawer = () => {
-    setDrawer(!openDrawer);
-  }
-
-  const defaultFilter: Pagination = {
-    page: DefaultPaginationValue.page,
-    pageSize: DefaultPaginationValue.pageSize
-  }
-
-  const onFinish = (e: Expense) => {
-    createExpenses(e)
-      .then(res => {
-        setDrawer(false);
-        getExpenseData(defaultFilter)
-      }).catch(err => {
-        console.log(err);
-      })
-  }
-
-  const onRowClick = (val: Expense, idx: number | undefined) => {
-    router.push(`/expense/${val._id}`)
-  }
+  const [now] = useState(() => new Date());
+  const [expenseList, setExpenseList] = useState<Paged<Expense>>(emptyList);
+  const [weeks, setWeeks] = useState<WeeklyExpenseSummary[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [page, setPage] = useState<number>(DefaultPaginationValue.page);
+  const [pageSize, setPageSize] = useState<number>(DefaultPaginationValue.pageSize);
+  const [dateRange, setDateRange] = useState<DateRange>({ from: "", to: "" });
+  const [query, setQuery] = useState<string>("");
+  const [category, setCategory] = useState<string>("");
+  const { expensesVersion } = useAddExpense();
 
   useEffect(() => {
-    //api call
-    getExpenseData(defaultFilter);
+    if (expensesVersion > 0) setPage(1);
+  }, [expensesVersion]);
+
+  const rangeInvalid = isDateRangeInvalid(dateRange);
+  const groupByWeek = Boolean(findExpenseRangePreset(dateRange, now)?.groupByWeek);
+
+  useEffect(() => {
+    if (rangeInvalid) {
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoading(true);
+    const filter: ExpenseFilter = { ...toExpenseFilter(dateRange), q: query, category };
+
+    const request = groupByWeek
+      ? getWeeklyGroupedExpenses(filter).then(res => {
+        if (cancelled) return;
+        setWeeks((res ?? []).map(week => ({ ...week, expenses: toDisplayRows(week.expenses) })));
+      })
+      : getExpenses({ page, pageSize }, filter).then(res => {
+        if (cancelled || !res?.data) return;
+        setExpenseList({ ...res, data: toDisplayRows(res.data) });
+      });
+
+    request
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
 
     return () => {
-      setExpenseList({
-        data: [],
-        total: 0
-      });
-      setDrawer(false);
-    }
-  }, [])
+      cancelled = true;
+    };
+  }, [page, pageSize, dateRange, rangeInvalid, groupByWeek, query, category, expensesVersion]);
 
-  const getExpenseData = (filter: Pagination) => {
-    getExpenses(filter).then((res) => {
-      if (!res?.data) {
-        return;
-      }
-      res.data = res.data.map(item => (
-        {
-          ...item,
-          createdDate: formattedDate(item.createdDate),
-          category: DefaultCategory[item.category.toString()]
-        }
-      )
-      );
-      setExpenseList(res);
-    });
+  const onDateRangeChange = (range: DateRange) => {
+    setDateRange(range);
+    setPage(1);
   };
 
-  const columnHelper = createColumnHelper<Expense>();
+  const onQueryChange = (value: string) => {
+    setQuery(value);
+    setPage(1);
+  };
 
-  //todo: consider changing this 
-  //and using better way to define columns
-  const columns = [
-    columnHelper.accessor(row => row.title, {
-      id: 'Title',
-      cell: info => <>{info.getValue()}</>
-    }),
-    columnHelper.accessor(row => row.category, {
-      id: 'Category',
-      cell: info => <>{info.getValue()}</>
-    }),
-    columnHelper.accessor(row => row.createdDate, {
-      id: 'Created Date',
-      cell: info => <>{info.getValue()}</>
-    }),
-    columnHelper.accessor(row => row.amount, {
-      id: 'Amount',
-      cell: info => <>{info.getValue()}</>
-    }),
-  ]
+  const onCategoryChange = (value: string) => {
+    setCategory(value);
+    setPage(1);
+  };
+
+  const onPageSizeChange = (size: number) => {
+    setPageSize(size);
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setCategory("");
+    setDateRange({ from: "", to: "" });
+    setPage(1);
+  };
+
+  const onRowClick = (val: Expense) => {
+    router.push(`/expense/${val._id}`)
+  }
 
   const table = useReactTable({
     data: expenseList.data,
@@ -109,44 +153,217 @@ export default function Expenses() {
     getCoreRowModel: getCoreRowModel(),
   })
 
+  const rows = table.getRowModel().rows;
+  const hasSearch = Boolean(query || category);
+  const hasDates = Boolean(dateRange.from || dateRange.to);
+
+  const resultCount = groupByWeek
+    ? weeks.reduce((sum, week) => sum + week.expenses.length, 0)
+    : expenseList.total;
+  const resultTotal = groupByWeek
+    ? weeks.reduce((sum, week) => sum + week.totalAmount, 0)
+    : expenseList.totalAmount ?? 0;
+
+  const emptyState = (addHint: string) => (
+    <EmptyState
+      isLoading={isLoading}
+      hasSearch={hasSearch}
+      hasDates={hasDates}
+      dateMessage={groupByWeek ? "No expenses in the last 4 weeks." : "No expenses in this date range."}
+      addHint={addHint}
+      onClearFilters={clearFilters}
+    />
+  );
+
   return (
-    <AppLayout title="Expense">
-      <div className="flex justify-end mb-4">
-        <Button className="bg-gray-800 text-white hover:bg-crimson" onClick={toggleDrawer}>Add Expense</Button>
-      </div>
-      <div className="p-2 mt-4">
-        <Table className="min-w-full bg-white border border-gray-200">
-          <TableHeader className="bg-crimson">
-            {table.getHeaderGroups().map(headerGroup => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map(header => (
-                  <TableHead key={header.id} className="px-6 py-3 border-b border-gray-200 text-left text-sm font-medium text-white">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map(row => (
-              <TableRow key={row.id} className="hover:bg-gray-50 px-2" onClick={() => onRowClick(row.original, row.index)}>
-                {row.getVisibleCells().map(cell => (
-                  <TableCell key={cell.id} className="px-4 py-3 border-b border-gray-200 text-sm text-gray-700">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <AppLayout title="Expenses">
+      <div className="mb-3 grid grid-cols-1 gap-3 px-2">
+        <SearchFilter
+          query={query}
+          category={category}
+          onQueryChange={onQueryChange}
+          onCategoryChange={onCategoryChange}
+          dateFilter={<RangeFilter value={dateRange} onChange={onDateRangeChange} now={now} />}
+        />
+        <FilterSummary
+          count={resultCount}
+          totalAmount={resultTotal}
+          category={category}
+          query={query}
+          isLoading={isLoading}
+        />
       </div>
 
-      {openDrawer && <AddExpenseDrawer openDrawer={openDrawer} toggleDrawer={toggleDrawer} onFinish={(e) => onFinish(e)} />}
-    </AppLayout >
+      <div className="px-2 space-y-4">
+        {groupByWeek ? (
+          <WeekSections
+            weeks={weeks}
+            currentWeekStart={getWeekStart(now)}
+            isLoading={isLoading}
+            onRowClick={onRowClick}
+            emptyState={emptyState("Tap + to add your first one.")}
+          />
+        ) : (
+          <>
+            <ul
+              className={`sm:hidden overflow-hidden rounded-lg border border-gray-200 bg-white divide-y divide-gray-100 transition-opacity ${isLoading ? "opacity-60" : ""}`}
+              aria-busy={isLoading}
+            >
+              {rows.length === 0 ? (
+                <li>{emptyState("Tap + to add your first one.")}</li>
+              ) : (
+                rows.map(row => <ExpenseListItem key={row.id} expense={row.original} onClick={onRowClick} />)
+              )}
+            </ul>
+
+            <div className="hidden sm:block overflow-x-auto">
+              <Table className="min-w-full bg-white border border-gray-200">
+                <TableHeader className="bg-crimson">
+                  {table.getHeaderGroups().map(headerGroup => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map(header => (
+                        <TableHead key={header.id} className="px-6 py-3 border-b border-gray-200 text-left text-sm font-medium text-white">
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableHeader>
+                <TableBody className={isLoading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={isLoading}>
+                  {rows.length === 0 ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={columns.length} className="p-0">
+                        {emptyState("Use Add expense to add your first one.")}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    rows.map(row => (
+                      <TableRow key={row.id} className="hover:bg-gray-50 px-2 cursor-pointer" onClick={() => onRowClick(row.original)}>
+                        {row.getVisibleCells().map(cell => (
+                          <TableCell key={cell.id} className="px-4 py-3 border-b border-gray-200 text-sm text-gray-700">
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              total={expenseList.total}
+              pageSizeOptions={PageSizeOptions}
+              onPageChange={setPage}
+              onPageSizeChange={onPageSizeChange}
+            />
+          </>
+        )}
+      </div>
+    </AppLayout>
+  );
+}
+
+type EmptyStateProps = {
+  isLoading: boolean,
+  hasSearch: boolean,
+  hasDates: boolean,
+  dateMessage: string,
+  addHint: string,
+  onClearFilters: () => void,
+}
+
+function EmptyState({ isLoading, hasSearch, hasDates, dateMessage, addHint, onClearFilters }: EmptyStateProps) {
+  if (isLoading) {
+    return <p className="px-4 py-10 text-center text-sm text-gray-500">Loading expenses…</p>;
+  }
+  if (hasSearch) {
+    return (
+      <div className="grid justify-items-center gap-3 px-4 py-10 text-center">
+        <p className="font-serif text-lg font-semibold text-gray-900">No expenses match</p>
+        <p className="text-sm text-gray-500">Try a different search or category.</p>
+        <Button variant="outline" className="h-11 px-5" onClick={onClearFilters}>Clear filters</Button>
+      </div>
+    );
+  }
+  return (
+    <p className="px-4 py-10 text-center text-sm text-gray-500">
+      {hasDates ? dateMessage : `No expenses yet. ${addHint}`}
+    </p>
+  );
+}
+
+function ExpenseListItem({ expense, onClick }: { expense: Expense, onClick: (e: Expense) => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onClick(expense)}
+        className="flex w-full min-h-[60px] items-center gap-3 px-4 py-3 text-left active:bg-gray-50 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium text-gray-900">{expense.title}</span>
+          <span className="flex min-w-0 items-center gap-1 text-xs text-gray-500">
+            <CategoryTag category={expense.category} className="shrink-0" />
+            <span aria-hidden="true">·</span>
+            <span className="truncate">{expense.createdDate}</span>
+          </span>
+        </span>
+        <span className="shrink-0 font-semibold text-gray-900 tabular-nums">{formatCurrency(Number(expense.amount))}</span>
+      </button>
+    </li>
+  );
+}
+
+type WeekSectionsProps = {
+  weeks: WeeklyExpenseSummary[],
+  currentWeekStart: Date,
+  isLoading: boolean,
+  onRowClick: (e: Expense) => void,
+  emptyState: React.ReactNode,
+}
+
+function WeekSections({ weeks, currentWeekStart, isLoading, onRowClick, emptyState }: WeekSectionsProps) {
+  if (weeks.length === 0) {
+    return (
+      <div className="rounded-lg border border-gray-200 bg-white">
+        {emptyState}
+      </div>
+    );
+  }
+
+  return (
+    <div className={`grid gap-4 transition-opacity ${isLoading ? "opacity-60" : ""}`} aria-busy={isLoading}>
+      {weeks.map(week => {
+        const start = new Date(week.weekStartDate);
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+        const isCurrent = start.getTime() === currentWeekStart.getTime();
+        return (
+          <section key={start.toISOString()} className="grid gap-1.5" aria-label={`Week of ${formatDateRange(start, end)}`}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-serif text-base font-semibold text-gray-900">
+                {formatDateRange(start, end)}
+                {isCurrent && (
+                  <span className="ml-2 rounded-full bg-teal-100 px-2 py-0.5 align-middle font-sans text-[11px] font-bold text-crimson">This week</span>
+                )}
+              </h2>
+              <span className="shrink-0 font-bold tabular-nums text-gray-900">{formatCurrency(week.totalAmount)}</span>
+            </div>
+            <ul className="overflow-hidden rounded-lg border border-gray-200 bg-white divide-y divide-gray-100">
+              {week.expenses.map(expense => (
+                <ExpenseListItem key={String(expense._id)} expense={expense} onClick={onRowClick} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 }

@@ -4,10 +4,7 @@ export function replaceMergeFields(template: string, replacements: { [key: strin
     });
 }
 
-// Example usage:
-// const template = "Hello {{name}}, your total expense for {{month}} is {{total}}.";
-// const replacements = {
-//     name: "John",
-//     month: "October",
-//     total: "₹20000"
-// };
+// "₹18,420" with Indian digit grouping.
+export function formatCurrency(amount: number): string {
+    return "₹" + amount.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}

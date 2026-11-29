@@ -1,20 +1,31 @@
-import mongoose, { Document } from 'mongoose';
+import mongoose, { PipelineStage } from 'mongoose';
 
 const Schema = mongoose.Schema
 
-//todo: refactor id generation
 const ExpenseSchema = new Schema<string>(
     {
-        _id: { type: String, require: true }, //default: v4()
-        title: { type: String, require: true },
-        category: { type: String, require: true },
-        spentDate: { type: Date, require: false, default: new Date() },
-        amount: { type: Number, require: true },
-        createdDate: { type: Date, default: new Date() },
-        description: { type: String, require: false }
+        _id: { type: String, required: true },
+        title: { type: String, required: true },
+        category: { type: String, required: true },
+        spentDate: { type: Date, required: false, default: Date.now },
+        amount: { type: Number, required: true },
+        createdDate: { type: Date, default: Date.now },
+        description: { type: String, required: false }
     }
 );
 
 export const ExpenseModel = mongoose.models.Expenses || mongoose.model("Expenses", ExpenseSchema);
 
-//export type ExpenseResponse = Document<ExpenseSchema>
+export const aggregateExpensesInRange = (startDate: Date | string, endDate: Date | string, stages: PipelineStage[]) => {
+    return ExpenseModel.aggregate([
+        {
+            $match: {
+                createdDate: {
+                    $gte: new Date(startDate),
+                    $lt: new Date(endDate)
+                }
+            }
+        },
+        ...stages
+    ]);
+}

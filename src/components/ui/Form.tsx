@@ -11,7 +11,7 @@ import {
 } from "react-hook-form"
 
 import { cn } from "@/src/lib/utils"
-import { Label } from "@/src/components/ui/label"
+import { Label } from "@/src/components/ui/Label"
 
 const Form = FormProvider
 

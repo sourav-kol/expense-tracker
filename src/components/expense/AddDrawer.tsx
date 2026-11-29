@@ -3,8 +3,8 @@ import {
     Drawer,
     DrawerContent,
     DrawerHeader
-} from "@/src/components/ui/drawer";
-import { Button } from "@/src/components/ui/button";
+} from "@/src/components/ui/Drawer";
+import { Button } from "@/src/components/ui/Button";
 import {
     Form,
     FormControl,
@@ -12,16 +12,16 @@ import {
     FormItem,
     FormLabel,
     FormMessage,
-} from "@/src/components/ui/form";
-import { Select, SelectItem, SelectValue, SelectTrigger } from "@/src/components/ui/select"
-import { Input } from "@/src/components/ui/input";
-import { SelectContent } from "@radix-ui/react-select"
+} from "@/src/components/ui/Form";
+import { Select, SelectContent, SelectItem, SelectValue, SelectTrigger } from "@/src/components/ui/Select"
+import { Input } from "@/src/components/ui/Input";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, SubmitHandler, SubmitErrorHandler } from "react-hook-form";
 import { z } from "zod";
 import { useEffect, useState } from "react";
-// import Spinner from "@/src/components/ui/spinner";
+import { DefaultCategory } from "@/src/constants/appConstants";
+import { CategoryDot } from "@/src/components/expense/CategoryTag";
 
 type Props = {
     openDrawer: boolean,
@@ -37,7 +37,10 @@ const formSchema = z.object({
     category: z.string().default("1"),
     amount: z.string().min(1, {
         message: "Amount must be a positive number",
-    })
+    }),
+    description: z.string().max(500, {
+        message: "Notes can be up to 500 characters",
+    }).optional()
 })
 
 function AddExpenseDrawer(prop: Props) {
@@ -76,7 +79,7 @@ function AddExpenseDrawer(prop: Props) {
                 <DrawerContent className="w-full md:w-1/2 h-full">
                     <div className="p-4">
                         <DrawerHeader>
-                            <h3 className="text-xl font-bold mb-4 text-crimson">Add Expense</h3>
+                            <h3 className="font-serif text-2xl font-semibold mb-4 text-crimson">Add Expense</h3>
                         </DrawerHeader>
                         <Form {...form}>
                             <FormField
@@ -104,12 +107,12 @@ function AddExpenseDrawer(prop: Props) {
                                                     <SelectValue placeholder="Select a category" />
                                                 </SelectTrigger>
                                             </FormControl>
-                                            {/* todo: take from list */}
-                                            <SelectContent className="w-full bg-white z-50">
-                                                <SelectItem className="w-full" value={"1"}>Food</SelectItem>
-                                                <SelectItem className="w-full" value={"2"}>Shopping</SelectItem>
-                                                <SelectItem className="w-full" value={"3"}>Bills</SelectItem>
-                                                <SelectItem className="w-full" value={"4"}>Entertainment</SelectItem>
+                                            <SelectContent className="bg-white">
+                                                {Object.entries(DefaultCategory).map(([value, label]) => (
+                                                    <SelectItem key={value} className="w-full" value={value}>
+                                                        <span className="flex items-center gap-2"><CategoryDot category={value} className="h-3 w-3 rounded-[3px]" />{label}</span>
+                                                    </SelectItem>
+                                                ))}
                                             </SelectContent>
                                         </Select>
                                         <FormMessage />
@@ -124,6 +127,25 @@ function AddExpenseDrawer(prop: Props) {
                                         <FormLabel>Amount</FormLabel>
                                         <FormControl>
                                             <Input type="number" placeholder="Enter amount" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="description"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Notes <span className="font-normal text-gray-500">(optional)</span></FormLabel>
+                                        <FormControl>
+                                            <textarea
+                                                rows={3}
+                                                placeholder="e.g. Paid via UPI"
+                                                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm"
+                                                {...field}
+                                                value={field.value ?? ""}
+                                            />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>

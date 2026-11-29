@@ -1,74 +1,49 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Doughnut } from 'react-chartjs-2';
-import { DefaultCategory } from '@/src/constants/AppConstants';
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
+import { Chart as ChartJS, ArcElement, Tooltip, ChartOptions } from "chart.js";
 import { DonutChartData } from '@/src/types';
-import { generateDistinctColors } from '@/src/helper/generateColors';
+import { getCategoryColor, getCategoryName } from '@/src/helper/categoryHelper';
+import { formatCurrency } from '@/src/helper/stringHelper';
 
-ChartJS.register(ArcElement, Tooltip, Legend);
+ChartJS.register(ArcElement, Tooltip);
 
 type Props = {
   chartData: DonutChartData[];
 }
 
-export const DonutChart = (prop: Props) => {
-  const { chartData } = prop;
-  const [dataSet, setData] = useState<string[]>([]);
-  const [chartLabel, setChartLabel] = useState<string[]>([]);
-  const [colors, setColors] = useState<string[]>([]);
+// Donut for a white panel. No built-in legend: the page shows a labelled list beside it.
+export const DonutChart = ({ chartData }: Props) => {
+  const colors = useMemo(
+    () => chartData.map(item => getCategoryColor(item.category)),
+    [chartData]
+  );
 
-  useEffect(() => {
-    if (dataSet && chartLabel) {
-      setData(chartData?.map(item => item.part.toString()));
-      setChartLabel(chartData?.map(item => item.category));
-      setColors(generateDistinctColors(chartData?.length || 0));
-    }
-    
-  }, [chartData]);
-  
   const data = {
-    labels: chartLabel.map(item => DefaultCategory[item] || item),
+    labels: chartData.map(item => getCategoryName(item.category)),
     datasets: [
       {
-        data: chartData?.map(item => parseInt(item.part)),
+        data: chartData.map(item => item.totalAmount ?? 0),
         backgroundColor: colors,
         hoverBackgroundColor: colors,
-        borderWidth: 1
+        borderColor: '#ffffff', // 2px surface gap between slices
+        borderWidth: 2,
       },
     ],
   };
 
-  const options = {
+  const options: ChartOptions<'doughnut'> = {
+    cutout: '62%',
     plugins: {
-      legend: {
-        display: true,
-        position: 'top' as const,
-        align: 'center' as const,
-        labels: {
-          color: '#ffffff',
-          font: {
-            size: 14,
-            weight: 'bold'
-          },
-        }
-      },
+      legend: { display: false },
       tooltip: {
-        enabled: true,
         callbacks: {
-          label: function (context: any) {
-            return `${`${DefaultCategory[chartData[context.dataIndex].category]}`}: ${chartData[context.dataIndex].totalAmount}`;
-          },
-          title: function () {
-            return `Category:`;
-          }
-        }
+          label: (context) => `${context.label}: ${formatCurrency(Number(context.parsed))}`,
+        },
       },
-    }
+    },
   };
-  
-  //@ts-ignore
-  return <Doughnut data={data} options={options} />;
-};
 
+  return <Doughnut data={data} options={options} role="img" aria-label="Spending by category" />;
+};

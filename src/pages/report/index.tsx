@@ -1,4 +1,4 @@
-import AppLayout from "@/src/layout/commonLayout";
+import AppLayout from "@/src/layout/CommonLayout";
 
 export default function Report() {
   return (

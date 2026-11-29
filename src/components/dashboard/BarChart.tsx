@@ -1,77 +1,80 @@
 "use client";
 
 import { Bar } from 'react-chartjs-2';
-
 import {
   Chart as ChartJS,
   Tooltip,
-  Legend,
   BarElement,
   CategoryScale,
   LinearScale,
-  Title,
+  ChartOptions,
 } from "chart.js";
 
 import { BarChartData } from '@/src/types';
+import { Months } from '@/src/constants/appConstants';
+import { formatCurrency } from '@/src/helper/stringHelper';
 
-import { Months } from '@/src/constants/AppConstants';
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
+
+const TREND_COLOR = '#0D9488';
+const TREND_PAST_COLOR = 'rgba(13, 148, 136, 0.45)';
+const AXIS_TEXT = '#6b7280';
+const GRID_LINE = '#eef0f2';
 
 type Props = {
   chartData: BarChartData[];
 }
 
-export const BarChart = (prop: Props) => {
-  ChartJS.register(BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
+// Single-series trend for a white panel: one hue, the latest month at full strength.
+export const BarChart = ({ chartData }: Props) => {
+  const lastIndex = chartData.length - 1;
 
   const data = {
-    labels: prop.chartData.map(item => Months[parseInt(item.month.split('-')[1])-1]),
+    labels: chartData.map(item => Months[parseInt(item.month.split('-')[1]) - 1]),
     datasets: [
       {
-        label: 'Expenses',
-        data: prop.chartData.map(item => item.totalAmount),
-        backgroundColor: 'rgb(0, 217, 255)',
-        borderRadius: 6,
-        barThickness: 28
+        label: 'Spending',
+        data: chartData.map(item => item.totalAmount ?? 0),
+        backgroundColor: chartData.map((_, i) => (i === lastIndex ? TREND_COLOR : TREND_PAST_COLOR)),
+        hoverBackgroundColor: TREND_COLOR,
+        borderRadius: 4,
+        maxBarThickness: 28,
       },
     ],
   };
 
-  const options = {
+  const options: ChartOptions<'bar'> = {
     responsive: true,
-    maintainAspectRatio: false, 
+    maintainAspectRatio: false,
     plugins: {
-      legend: {
-        labels: {
-          color: 'rgba(255,255,255,1)',
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: (context) => formatCurrency(Number(context.parsed.y)),
         },
-        position: 'top' as const,
-      },
-      title: {
-        color: 'rgba(255,255,255, 0.8)',
-        display: true,
-        text: 'Monthly Expenses',
-        font: {
-          size: 20,
-          weight: 'bold',
-        }
       },
     },
     scales: {
       x: {
-        ticks: {
-          color: 'rgba(255,255,255, 1)',
-        },
+        grid: { display: false },
+        border: { display: false },
+        ticks: { color: AXIS_TEXT },
       },
       y: {
         beginAtZero: true,
+        grid: { color: GRID_LINE },
+        border: { display: false },
         ticks: {
-          color: 'rgba(255,255,255, 1)',
-          callback: (value: number) => `₹ ${value}`,
+          color: AXIS_TEXT,
+          maxTicksLimit: 4,
+          callback: (value) => {
+            const n = Number(value);
+            return n >= 1000 ? `₹${n / 1000}k` : `₹${n}`;
+          },
         },
       },
     },
   };
 
-  //@ts-ignore
-  return <Bar data={data} options={options} />;
+  return <Bar data={data} options={options} role="img" aria-label="Spending per month" />;
 }

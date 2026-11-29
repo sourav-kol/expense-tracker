@@ -1,28 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { Button } from '@/src/components/ui/button';
-import AppLayout from '@/src/layout/commonLayout';
-import { Card } from '@/src/components/ui/card';
-import AuthLayout from '@/src/components/auth/layout';
+import { Button } from '@/src/components/ui/Button';
+import AppLayout from '@/src/layout/CommonLayout';
+import { Card } from '@/src/components/ui/Card';
+import AuthLayout from '@/src/components/auth/Layout';
 import { ValidateToken } from '@/src/service/auth.service';
 
 const MagicLinkValidation = () => {
     const router = useRouter();
-    const [isValidating, setIsValidating] = useState(false);
-    const [isValid, setIsValid] = useState(true);
+    const [isValidating, setIsValidating] = useState(true);
+    const [isValid, setIsValid] = useState(false);
 
     useEffect(() => {
-        const { token } = router.query;
-        if (token) {
-            ValidateToken(token as string).then((res: string) => {
-                setIsValid(true);
-                setIsValidating(false);
-                localStorage.setItem('token', token as string);
-            }).catch((err: any) => {
-                setIsValid(false);
-            });
+        if (!router.isReady) {
+            return;
         }
-    }, [router.query]);
+
+        const { token } = router.query;
+        if (!token) {
+            setIsValid(false);
+            setIsValidating(false);
+            return;
+        }
+
+        ValidateToken(token as string).then(() => {
+            setIsValid(true);
+            localStorage.setItem('token', token as string);
+        }).catch(() => {
+            setIsValid(false);
+        }).finally(() => {
+            setIsValidating(false);
+        });
+    }, [router.isReady, router.query]);
 
     return (
         <AppLayout title="Verify">

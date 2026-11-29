@@ -16,10 +16,11 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response.status === 401 || error.response.status === 403) {
+        const status = error.response?.status;
+        if (status === 401 || status === 403) {
             // redirect to login page
-            Router.replace("auth/sign-in");
+            Router.replace("/auth/sign-in");
         }
-        return error;
+        return Promise.reject(error);
     }
 );
