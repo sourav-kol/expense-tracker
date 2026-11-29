@@ -41,9 +41,9 @@ export const CAPTIONS = {
         backToSignIn: "Back to sign in",
     },
     dashboard: {
-        lifetimeLabel: "Lifetime spending",
+        lifetimeLabel: "Show lifetime spending",
         lifetimeHintOn: "Showing everything you've ever spent",
-        lifetimeHintOff: "Showing the period selected below",
+        lifetimeHintOff: "",
         lifetimeHeroLabel: "Lifetime",
         lifetimeSubtitle: "All expenses up to {date}",
         periodLabel: "Period",
