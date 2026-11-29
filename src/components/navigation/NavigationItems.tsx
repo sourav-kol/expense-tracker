@@ -14,7 +14,7 @@ function NavigationItems(prop: Props) {
 
     const isActive: boolean = router.pathname.toLocaleLowerCase() == Item.Key;
     return <>
-        <Link href={Item.Key} key={Item.Key} className={`${isActive ? "text-crimson hover:text-crimson" : "text-white hover:text-crimson"}`}>{Item.Label}</Link>
+        <Link href={Item.Key} key={Item.Key} className={`text-sm font-medium ${isActive ? "text-teal-400 hover:text-teal-400" : "text-white hover:text-teal-400"}`}>{Item.Label}</Link>
     </>;
 }
 

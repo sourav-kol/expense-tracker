@@ -1,135 +1,177 @@
 import AppLayout from "@/src/layout/CommonLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/Card";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getDashboardChartData, getDashboardDetails, getDashboardBarChartData } from "@/src/service/dashboard.service";
-import { DonutChartData, BarChartData, DashBoard, DashBoardFilter } from "@/src/types";
-import { formattedDate } from "@/src/helper/dateTimeHelper";
+import { DonutChartData, BarChartData, DashBoardFilter } from "@/src/types";
+import { DefaultCategory } from "@/src/constants/appConstants";
+import { formatDateRange } from "@/src/helper/dateTimeHelper";
+import { formatCurrency } from "@/src/helper/stringHelper";
+import { getCategoryColor } from "@/src/helper/generateColors";
+import {
+  DEFAULT_PERIOD, PERIOD_PRESETS, PeriodPresetId,
+  getCustomRange, getPreviousRange, getTimeseriesRange
+} from "@/src/helper/periodHelper";
 
 import { DonutChart } from "@/src/components/dashboard/MonthlyExpenseChart";
 import { BarChart } from "@/src/components/dashboard/BarChart";
+import PeriodPicker from "@/src/components/dashboard/PeriodPicker";
+import { DateRange, isDateRangeInvalid } from "@/src/components/expense/DateRangeFilter";
 
-const BILLING_CYCLE_DAY = 12;
+type ResolvedPeriod = {
+  label: string,
+  compareLabel: string,
+  range: DashBoardFilter,
+  previous: DashBoardFilter,
+}
 
-// Calendar month containing `now`.
-const getCurrentMonthRange = (now: Date): DashBoardFilter => ({
-  startDate: new Date(now.getFullYear(), now.getMonth(), 1),
-  endDate: new Date(now.getFullYear(), now.getMonth() + 1)
-});
-
-// Billing cycle runs from the 12th of one month to the 12th of the next.
-const getBillingRange = (now: Date): DashBoardFilter => {
-  const startMonth = now.getDate() >= BILLING_CYCLE_DAY ? now.getMonth() : now.getMonth() - 1;
-  return {
-    startDate: new Date(now.getFullYear(), startMonth, BILLING_CYCLE_DAY),
-    endDate: new Date(now.getFullYear(), startMonth + 1, BILLING_CYCLE_DAY)
-  };
+// The selected preset (or a complete, valid custom range) as concrete date ranges; null while incomplete.
+const resolvePeriod = (preset: PeriodPresetId, custom: DateRange, now: Date): ResolvedPeriod | null => {
+  if (preset === "custom") {
+    if (!custom.from || !custom.to || isDateRangeInvalid(custom)) {
+      return null;
+    }
+    const range = getCustomRange(custom.from, custom.to);
+    return { label: "Custom range", compareLabel: "the previous period", range, previous: getPreviousRange(range) };
+  }
+  const p = PERIOD_PRESETS.find(x => x.id === preset) ?? PERIOD_PRESETS[0];
+  return { label: p.label, compareLabel: p.compareLabel, range: p.range(now), previous: p.previous(now) };
 };
 
-// Last three billing-aligned months, for the timeseries chart.
-const getTimeseriesRange = (now: Date): DashBoardFilter => ({
-  startDate: new Date(now.getFullYear(), now.getMonth() - 3, BILLING_CYCLE_DAY),
-  endDate: new Date(now.getFullYear(), now.getMonth(), BILLING_CYCLE_DAY)
-});
+type Summary = { total: number, previousTotal: number };
 
 export default function Dashboard() {
+  const [now] = useState(() => new Date());
+  const [preset, setPreset] = useState<PeriodPresetId>(DEFAULT_PERIOD);
+  const [customRange, setCustomRange] = useState<DateRange>({ from: "", to: "" });
 
-  const [dashBoardDetails, setDashBoardDetails] = useState<DashBoard>();
-  const [billingExpense, setBillingExpense] = useState<DashBoard>();
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [categoryData, setCategoryData] = useState<DonutChartData[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [trendData, setTrendData] = useState<BarChartData[]>([]);
 
-  const [dateRange, setDateRange] = useState<DashBoardFilter>();
-  const [billingDateRange, setBillingDateRange] = useState<DashBoardFilter>();
+  const period = useMemo(() => resolvePeriod(preset, customRange, now), [preset, customRange, now]);
 
-  const [monthlyChartData, setMonthlyChartData] = useState<DonutChartData[]>([]);
-  const [billlingChartData, setBillingChartData] = useState<DonutChartData[]>([]);
-  const [billlingBarChartData, setBillingBarChartData] = useState<BarChartData[]>([]);
+  // Trend is independent of the selected period: load it once.
+  useEffect(() => {
+    getDashboardBarChartData(getTimeseriesRange(now))
+      .then(data => setTrendData(data ?? []))
+      .catch(console.error);
+  }, [now]);
 
   useEffect(() => {
-    const now = new Date();
-    const monthFilter = getCurrentMonthRange(now);
-    const billingFilter = getBillingRange(now);
-    const timeseriesFilter = getTimeseriesRange(now);
+    if (!period) {
+      return;
+    }
+    let cancelled = false; // ignore responses that arrive after a newer request started
+    setIsLoading(true);
+    Promise.all([
+      getDashboardDetails(period.range, period.previous),
+      getDashboardChartData(period.range),
+    ])
+      .then(([details, categories]) => {
+        if (cancelled) return;
+        setSummary({ total: details?.currentMonthExpense ?? 0, previousTotal: details?.previousExpense ?? 0 });
+        setCategoryData([...(categories ?? [])].sort((a, b) => (b.totalAmount ?? 0) - (a.totalAmount ?? 0)));
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [period]);
 
-    setDateRange(monthFilter);
-    setBillingDateRange(billingFilter);
+  const onPresetChange = (value: PeriodPresetId) => {
+    setPreset(value);
+    if (value !== "custom") {
+      setCustomRange({ from: "", to: "" });
+    }
+  };
 
-    getDashboardDetails(monthFilter)
-      .then(data => setDashBoardDetails({ ...data, totalExpense: "N/A" }))
-      .catch(console.error);
+  const showValues = Boolean(period) && !isLoading && summary;
 
-    getDashboardDetails(billingFilter)
-      .then(data => setBillingExpense({ ...data, totalExpense: "N/A" }))
-      .catch(console.error);
-
-    getDashboardChartData(monthFilter)
-      .then(setMonthlyChartData)
-      .catch(console.error);
-
-    getDashboardChartData(billingFilter)
-      .then(setBillingChartData)
-      .catch(console.error);
-
-    getDashboardBarChartData(timeseriesFilter)
-      .then(setBillingBarChartData)
-      .catch(console.error);
-  }, []);
-
+  // Mobile first: one column (picker, total, breakdown, trend); from `lg` the trend moves to a second column.
   return (
     <AppLayout title="Dashboard">
-      <div className="flex flex-col lg:flex-row justify-center items-center gap-6 mb-6">
-        <SummaryCard
-          title="Expense This Month"
-          range={dateRange}
-          amount={dashBoardDetails?.currentMonthExpense}
-          chartData={monthlyChartData}
-        />
-        <SummaryCard
-          title="Billing Expense"
-          range={billingDateRange}
-          amount={billingExpense?.currentMonthExpense}
-          chartData={billlingChartData}
-        />
+      <div className="mx-auto grid w-full max-w-xl gap-3 px-1 pb-8 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5">
+        <div className="grid gap-3">
+          <PeriodPicker
+            preset={preset}
+            customRange={customRange}
+            onPresetChange={onPresetChange}
+            onCustomRangeChange={setCustomRange}
+          />
 
-        {/* bar chart */}
-        <Card className="w-11/12 md:w-5/12 max-w-md bg-crimson text-white">
-          <CardHeader>
-            <CardTitle className="font-bold">Billing Expense Timeseries</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <hr className="my-4 border-white/30" />
-            <CardContent className="flex justify-center items-center">
-              <BarChart chartData={billlingBarChartData} />
-            </CardContent>
-          </CardContent>
-        </Card>
+          <section className="grid gap-1 rounded-2xl bg-crimson p-4 text-white shadow-sm sm:p-5" aria-live="polite">
+            <span className="text-xs font-semibold tracking-wide text-teal-100">{period?.label ?? "Custom range"}</span>
+            <span className="text-4xl font-bold tracking-tight tabular-nums">
+              {showValues ? formatCurrency(summary!.total) : "—"}
+            </span>
+            <span className="text-xs text-teal-100">
+              {period ? formatDateRange(period.range.startDate, period.range.endDate) : "Pick a From and To date"}
+            </span>
+            {showValues && <ComparisonLine summary={summary!} compareLabel={period!.compareLabel} />}
+          </section>
+
+          <section className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="font-serif text-lg font-semibold">Where it went</h2>
+            {!period ? (
+              <p className="py-6 text-center text-sm text-gray-500">Pick a date range to see the breakdown.</p>
+            ) : categoryData.length === 0 ? (
+              <p className="py-6 text-center text-sm text-gray-500">
+                {isLoading ? "Loading…" : "No expenses in this period."}
+              </p>
+            ) : (
+              <div className={`grid grid-cols-[112px_1fr] items-center gap-4 transition-opacity ${isLoading ? "opacity-60" : ""}`}>
+                <div className="w-[112px]">
+                  <DonutChart chartData={categoryData} />
+                </div>
+                <CategoryLegend data={categoryData} />
+              </div>
+            )}
+          </section>
+        </div>
+
+        <section className="grid gap-3 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="font-serif text-lg font-semibold">Monthly trend</h2>
+          <div className="h-44 sm:h-56">
+            <BarChart chartData={trendData} />
+          </div>
+        </section>
       </div>
     </AppLayout>
   );
 }
 
-type SummaryCardProps = {
-  title: string,
-  range?: DashBoardFilter,
-  amount?: number,
-  chartData: DonutChartData[]
+function ComparisonLine({ summary, compareLabel }: { summary: Summary, compareLabel: string }) {
+  const diff = summary.total - summary.previousTotal;
+  if (summary.previousTotal === 0) {
+    return <span className="mt-1 text-xs text-teal-50">No spending in {compareLabel}</span>;
+  }
+  if (diff === 0) {
+    return <span className="mt-1 text-xs text-teal-50">Same as {compareLabel}</span>;
+  }
+  return (
+    <span className="mt-1 text-xs text-teal-50">
+      <span aria-hidden="true">{diff > 0 ? "▲" : "▼"}</span>{" "}
+      <b className="font-semibold tabular-nums">{formatCurrency(Math.abs(diff))}</b> {diff > 0 ? "more" : "less"} than {compareLabel}
+    </span>
+  );
 }
 
-function SummaryCard({ title, range, amount, chartData }: SummaryCardProps) {
+function CategoryLegend({ data }: { data: DonutChartData[] }) {
   return (
-    <Card className="w-11/12 md:w-5/12 max-w-md bg-crimson text-white">
-      <CardHeader>
-        <CardTitle className="font-bold">{title}</CardTitle>
-        <p className="text-xs">
-          {range &&
-            `${formattedDate(range.startDate.toString())} - ${formattedDate(range.endDate.toString())}`}
-        </p>
-      </CardHeader>
-      <CardContent>
-        <p className="text-2xl">₹ {amount}</p>
-        <hr className="my-4 border-white/30" />
-        <CardContent className="flex justify-center items-center">
-          <DonutChart chartData={chartData} />
-        </CardContent>
-      </CardContent>
-    </Card>
+    <ul className="grid min-w-0 gap-2 text-sm">
+      {data.map((item, i) => (
+        <li key={item.category} className="grid grid-cols-[10px_1fr_auto] items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: getCategoryColor(item.category, i) }} aria-hidden="true" />
+          <span className="truncate text-gray-900">{DefaultCategory[item.category] || item.category}</span>
+          <span className="font-semibold tabular-nums text-gray-900">
+            {formatCurrency(item.totalAmount ?? 0)}
+            <span className="ml-1 font-normal text-gray-500">{Math.round(Number(item.part))}%</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

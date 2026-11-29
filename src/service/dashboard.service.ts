@@ -1,8 +1,12 @@
-import { DonutChartData, DashBoard, DashBoardFilter, BarChartData } from '@/src/types';
+import { DonutChartData, DashBoard, DashBoardFilter, DashBoardRequest, BarChartData } from '@/src/types';
 import { api } from './api.service';
 
-export const getDashboardDetails = async (filter: DashBoardFilter): Promise<DashBoard> => {
-    return api.post("/api/dashboard", filter)
+// Total for `filter`; pass `previous` to also get `previousExpense` in the same call.
+export const getDashboardDetails = async (filter: DashBoardFilter, previous?: DashBoardFilter): Promise<DashBoard> => {
+    const body: DashBoardRequest = previous
+        ? { ...filter, previousStartDate: previous.startDate, previousEndDate: previous.endDate }
+        : filter;
+    return api.post("/api/dashboard", body)
         .then((res) => {
             return res.data
         });

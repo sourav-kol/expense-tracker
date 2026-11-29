@@ -76,7 +76,7 @@ function AddExpenseDrawer(prop: Props) {
                 <DrawerContent className="w-full md:w-1/2 h-full">
                     <div className="p-4">
                         <DrawerHeader>
-                            <h3 className="text-xl font-bold mb-4 text-crimson">Add Expense</h3>
+                            <h3 className="font-serif text-2xl font-semibold mb-4 text-crimson">Add Expense</h3>
                         </DrawerHeader>
                         <Form {...form}>
                             <FormField

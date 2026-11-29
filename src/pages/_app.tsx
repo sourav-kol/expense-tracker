@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import type { AppProps } from 'next/app'
+import { DM_Sans, Source_Serif_4 } from 'next/font/google';
 import NavigationBar from '@/src/components/navigation/NavigationBar';
 import { Nav } from '@/src/constants/appConstants';
 
 import '../public/global.css';
 
-const metadata = {
-    title: 'Expense tracker',
-    description: 'Track your expenses',
-}
+// UI text: DM Sans. Headings: Source Serif 4. Self-hosted by next/font at build time.
+const sans = DM_Sans({ subsets: ['latin'], display: 'swap' });
+const serif = Source_Serif_4({ subsets: ['latin'], display: 'swap' });
 
 export default function RootLayout({ Component, pageProps }: AppProps) {
     const [isScrolled, setIsScrolled] = useState(false);
@@ -25,6 +25,14 @@ export default function RootLayout({ Component, pageProps }: AppProps) {
     }, []);
 
     return (
+        <>
+        {/* On :root (not the wrapper div) so portalled UI like the drawer gets the fonts too. */}
+        <style jsx global>{`
+            :root {
+                --font-sans: ${sans.style.fontFamily};
+                --font-serif: ${serif.style.fontFamily};
+            }
+        `}</style>
         <div className="min-h-screen flex flex-col bg-gray-200">
             <div className={`z-10 fixed w-full h-24 ${isScrolled ? 'bg-gray-200' : ''}`}>
                 <NavigationBar NavItem={Nav()} />
@@ -33,5 +41,6 @@ export default function RootLayout({ Component, pageProps }: AppProps) {
                 <Component {...pageProps} />
             </main>
         </div>
+        </>
     )
 }

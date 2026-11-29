@@ -9,11 +9,7 @@ export const Nav = () => {
             },
             {
                 Key: "/expense",
-                Label: "Expense"
-            },
-            {
-                Key: "/expense/grouped",
-                Label: "Weekly Expense"
+                Label: "Expenses"
             },
         ]
     } as NavItems
@@ -21,8 +17,12 @@ export const Nav = () => {
 
 export const DefaultPaginationValue: Pagination = {
     page: 1,
-    pageSize: 75
+    pageSize: 25
 }
+
+export const PageSizeOptions: number[] = [10, 25, 50, 100];
+
+export const MaxPageSize = 100;
 
 export const DefaultCategory:Record<string, string> = {
     "1": 'Food',
