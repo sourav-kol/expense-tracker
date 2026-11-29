@@ -1,33 +1,33 @@
-"use client";
-
 import React, { useMemo } from 'react';
 import { Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, ChartOptions } from "chart.js";
-import { DonutChartData } from '@/src/types';
-import { getCategoryColor, getCategoryName } from '@/src/helper/categoryHelper';
+import { CategoryTotal } from '@/src/types';
+import { getCategoryColor } from '@/src/helper/categoryHelper';
 import { formatCurrency } from '@/src/helper/stringHelper';
+import { useCaptions } from '@/src/hooks/useCaptions';
+import { formatCaption } from "@/src/context/CaptionsContext";
 
 ChartJS.register(ArcElement, Tooltip);
 
 type Props = {
-  chartData: DonutChartData[];
+  chartData: CategoryTotal[];
 }
 
-// Donut for a white panel. No built-in legend: the page shows a labelled list beside it.
 export const DonutChart = ({ chartData }: Props) => {
+  const { captions, categoryName } = useCaptions();
   const colors = useMemo(
     () => chartData.map(item => getCategoryColor(item.category)),
     [chartData]
   );
 
   const data = {
-    labels: chartData.map(item => getCategoryName(item.category)),
+    labels: chartData.map(item => categoryName(String(item.category))),
     datasets: [
       {
         data: chartData.map(item => item.totalAmount ?? 0),
         backgroundColor: colors,
         hoverBackgroundColor: colors,
-        borderColor: '#ffffff', // 2px surface gap between slices
+        borderColor: '#ffffff',
         borderWidth: 2,
       },
     ],
@@ -39,11 +39,11 @@ export const DonutChart = ({ chartData }: Props) => {
       legend: { display: false },
       tooltip: {
         callbacks: {
-          label: (context) => `${context.label}: ${formatCurrency(Number(context.parsed))}`,
+          label: (context) => formatCaption(captions.dashboard.donutTooltip, { category: context.label, amount: formatCurrency(Number(context.parsed)) }),
         },
       },
     },
   };
 
-  return <Doughnut data={data} options={options} role="img" aria-label="Spending by category" />;
+  return <Doughnut data={data} options={options} role="img" aria-label={captions.dashboard.donutAria} />;
 };

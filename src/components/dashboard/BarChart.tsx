@@ -1,5 +1,3 @@
-"use client";
-
 import { Bar } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -11,8 +9,9 @@ import {
 } from "chart.js";
 
 import { BarChartData } from '@/src/types';
-import { Months } from '@/src/constants/appConstants';
-import { formatCurrency } from '@/src/helper/stringHelper';
+import { MONTH_LABELS } from '@/src/constants/appConstants';
+import { CURRENCY_SYMBOL, formatCurrency } from '@/src/helper/stringHelper';
+import { useCaptions } from '@/src/hooks/useCaptions';
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
 
@@ -25,15 +24,15 @@ type Props = {
   chartData: BarChartData[];
 }
 
-// Single-series trend for a white panel: one hue, the latest month at full strength.
 export const BarChart = ({ chartData }: Props) => {
+  const { captions } = useCaptions();
   const lastIndex = chartData.length - 1;
 
   const data = {
-    labels: chartData.map(item => Months[parseInt(item.month.split('-')[1]) - 1]),
+    labels: chartData.map(item => MONTH_LABELS[parseInt(item.month.split('-')[1]) - 1]),
     datasets: [
       {
-        label: 'Spending',
+        label: captions.dashboard.trendDatasetLabel,
         data: chartData.map(item => item.totalAmount ?? 0),
         backgroundColor: chartData.map((_, i) => (i === lastIndex ? TREND_COLOR : TREND_PAST_COLOR)),
         hoverBackgroundColor: TREND_COLOR,
@@ -69,12 +68,12 @@ export const BarChart = ({ chartData }: Props) => {
           maxTicksLimit: 4,
           callback: (value) => {
             const n = Number(value);
-            return n >= 1000 ? `₹${n / 1000}k` : `₹${n}`;
+            return n >= 1000 ? `${CURRENCY_SYMBOL}${n / 1000}k` : `${CURRENCY_SYMBOL}${n}`;
           },
         },
       },
     },
   };
 
-  return <Bar data={data} options={options} role="img" aria-label="Spending per month" />;
+  return <Bar data={data} options={options} role="img" aria-label={captions.dashboard.trendAria} />;
 }

@@ -1,8 +1,6 @@
-export type NavItem = {
-    Key: string,
-    Label: string
-}
+import { CaptionSelector } from "@/src/constants/captions";
 
-export type NavItems = {
-    Items: NavItem[]
+export type NavItem = {
+    href: string,
+    selectLabel: CaptionSelector
 }

@@ -3,12 +3,7 @@ import { ExpenseModel } from '@/src/model/expense';
 import { WeeklyExpenseSummary } from '@/src/types';
 import { buildSearchConditions } from '@/src/helper/expenseSearchHelper';
 import { withAuth, withDb } from '@/src/helper/authMiddleware';
-
-const toDate = (value: unknown): Date | null => {
-    if (typeof value !== 'string' || !value) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date;
-};
+import { toDate } from '@/src/helper/apiParsers';
 
 const toTimezone = (value: unknown): string => {
     if (typeof value !== 'string' || !value) return 'UTC';

@@ -12,9 +12,7 @@ export const getExpenses = async (pagination: Pagination, filter: ExpenseFilter 
             category: filter.category || undefined,
         }
     })
-        .then((res) => {
-            return res.data
-        });
+        .then(res => res.data);
 }
 
 export const getWeeklyGroupedExpenses = async (filter: ExpenseFilter): Promise<WeeklyExpenseSummary[]> => {
@@ -25,21 +23,15 @@ export const getWeeklyGroupedExpenses = async (filter: ExpenseFilter): Promise<W
         category: filter.category || undefined,
         tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     })
-        .then((res) => {
-            return res.data
-        });
+        .then(res => res.data);
 }
 
-export const getExpenseById = async (id: String): Promise<Expense> => {
+export const getExpenseById = async (id: string): Promise<Expense> => {
     return api.get("/api/expenses/" + id)
-        .then((res) => {
-            return res.data;
-        });
+        .then(res => res.data);
 }
 
-export const createExpenses = async (body: Expense): Promise<any> => {
+export const createExpense = async (body: Expense): Promise<string> => {
     return api.post("/api/expenses", body)
-        .then((res) => {
-            return res.data;
-        });
+        .then(res => res.data);
 }

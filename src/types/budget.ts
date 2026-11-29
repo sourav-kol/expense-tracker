@@ -1,12 +1,17 @@
 export type BudgetKind = "cycle" | "week";
 
+export type BudgetItem = {
+    category: string,
+    amount: number,
+}
+
 export type Budget = {
     _id: string,
     kind: BudgetKind,
     periodKey: string,
     startDate: string,
     endDate: string,
-    amount: number,
+    items: BudgetItem[],
     createdDate: string,
     updatedDate: string,
 }
@@ -16,7 +21,7 @@ export type SaveBudgetRequest = {
     key: string,
     startDate: Date | string,
     endDate: Date | string,
-    amount: number,
+    items: BudgetItem[],
 }
 
 export type BudgetResponse = {

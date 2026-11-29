@@ -1,5 +1,6 @@
 import { Calendar } from "lucide-react";
 import { cn } from "@/src/lib/utils";
+import { useCaptions } from "@/src/hooks/useCaptions";
 
 type Props = {
     id: string,
@@ -16,7 +17,8 @@ const displayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: 
 
 const formatDay = (value: string) => displayFormat.format(new Date(`${value}T00:00:00`));
 
-export default function DateInput({ id, value, onChange, placeholder = "Select date", min, max, invalid, className }: Props) {
+export default function DateInput({ id, value, onChange, placeholder, min, max, invalid, className }: Props) {
+    const { captions } = useCaptions();
     return (
         <div
             className={cn(
@@ -27,7 +29,7 @@ export default function DateInput({ id, value, onChange, placeholder = "Select d
             )}
         >
             <span className={cn("min-w-0 flex-1 truncate", value ? "text-gray-900" : "text-muted-foreground")} aria-hidden="true">
-                {value ? formatDay(value) : placeholder}
+                {value ? formatDay(value) : placeholder ?? captions.common.datePlaceholder}
             </span>
             <Calendar className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
             <input

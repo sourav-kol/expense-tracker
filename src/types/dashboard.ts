@@ -1,21 +1,20 @@
-export type DashBoard = {
-    totalExpense?: string,
-    currentMonthExpense: number,
-    previousExpense?: number,
+export type DashboardSummary = {
+    total: number,
+    previousTotal?: number,
 }
 
-export type DashBoardFilter = {
+export type PeriodRange = {
     startDate: Date,
     endDate: Date
 }
 
-export type DashBoardRequest = DashBoardFilter & {
+export type DashboardSummaryRequest = PeriodRange & {
     previousStartDate?: Date,
     previousEndDate?: Date,
 }
 
-export type DonutChartData = {
-    part: string,
+export type CategoryTotal = {
+    percent: number,
     category: string,
     totalAmount?: number
 }

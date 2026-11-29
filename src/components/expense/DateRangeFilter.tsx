@@ -1,31 +1,26 @@
 import DateInput from "@/src/components/ui/DateInput";
 import { Button } from "@/src/components/ui/Button";
-
-export type DateRange = {
-    from: string,
-    to: string,
-}
+import { useCaptions } from "@/src/hooks/useCaptions";
+import { DayRange, isDayRangeInvalid } from "@/src/helper/periodHelper";
 
 type Props = {
-    value: DateRange,
-    onChange: (value: DateRange) => void,
+    value: DayRange,
+    onChange: (value: DayRange) => void,
 }
 
-export const isDateRangeInvalid = (range: DateRange) =>
-    Boolean(range.from && range.to && range.from > range.to);
-
 export default function DateRangeFilter({ value, onChange }: Props) {
+    const { captions } = useCaptions();
     const hasValue = Boolean(value.from || value.to);
-    const invalid = isDateRangeInvalid(value);
+    const invalid = isDayRangeInvalid(value);
 
     return (
         <div className="flex w-full flex-col gap-1">
             <div className="grid grid-cols-2 gap-2">
                 <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-700">
-                    From
+                    {captions.common.dateFromLabel}
                     <DateInput
                         id="expense-filter-from"
-                        placeholder="Start date"
+                        placeholder={captions.common.dateFromPlaceholder}
                         value={value.from}
                         max={value.to || undefined}
                         invalid={invalid}
@@ -33,10 +28,10 @@ export default function DateRangeFilter({ value, onChange }: Props) {
                     />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-700">
-                    To
+                    {captions.common.dateToLabel}
                     <DateInput
                         id="expense-filter-to"
-                        placeholder="End date"
+                        placeholder={captions.common.dateToPlaceholder}
                         value={value.to}
                         min={value.from || undefined}
                         invalid={invalid}
@@ -49,12 +44,12 @@ export default function DateRangeFilter({ value, onChange }: Props) {
                         className="col-span-2 h-9 justify-self-end px-3"
                         onClick={() => onChange({ from: "", to: "" })}
                     >
-                        Clear dates
+                        {captions.common.clearDates}
                     </Button>
                 )}
             </div>
             {invalid && (
-                <p role="alert" className="text-xs text-red-600">The From date must be on or before the To date.</p>
+                <p role="alert" className="text-xs text-red-600">{captions.common.dateRangeError}</p>
             )}
         </div>
     );

@@ -1,16 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { aggregateExpensesInRange } from '@/src/model/expense';
-import { DashBoard } from "@/src/types";
+import { DashboardSummary } from "@/src/types";
 import { withAuth, withDb } from '@/src/helper/authMiddleware';
+import { toDate } from '@/src/helper/apiParsers';
 
-const toDate = (value: unknown): Date | null => {
-    if (value === undefined || value === null || value === '') return null;
-    const date = new Date(value as string);
-    return Number.isNaN(date.getTime()) ? null : date;
-};
-
-// Sums `amount` for documents whose createdDate is within [start, end): start inclusive, end exclusive.
-const sumWhenBetween = (start: Date, end: Date) => ({
+const sumAmountInRange = (start: Date, end: Date) => ({
     $sum: {
         $cond: [
             { $and: [{ $gte: ["$createdDate", start] }, { $lt: ["$createdDate", end] }] },
@@ -22,7 +16,7 @@ const sumWhenBetween = (start: Date, end: Date) => ({
 
 const handler = async function handler(
     req: NextApiRequest,
-    res: NextApiResponse<DashBoard | string>
+    res: NextApiResponse<DashboardSummary | string>
 ) {
     if (req.method !== 'POST') {
         return res.status(405).json("Method not allowed");
@@ -36,25 +30,23 @@ const handler = async function handler(
 
     const previousStart = toDate(req.body.previousStartDate);
     const previousEnd = toDate(req.body.previousEndDate);
-    const hasPrevious = Boolean(previousStart && previousEnd);
-
-    // One query covering both periods; each total only counts its own range.
-    const matchStart = hasPrevious && previousStart! < start ? previousStart! : start;
-    const matchEnd = hasPrevious && previousEnd! > end ? previousEnd! : end;
+    const previous = previousStart && previousEnd ? { start: previousStart, end: previousEnd } : null;
+    const matchStart = previous && previous.start < start ? previous.start : start;
+    const matchEnd = previous && previous.end > end ? previous.end : end;
 
     const response = await aggregateExpensesInRange(matchStart, matchEnd, [
         {
             $group: {
                 _id: null,
-                total: sumWhenBetween(start, end),
-                ...(hasPrevious ? { previousTotal: sumWhenBetween(previousStart!, previousEnd!) } : {})
+                total: sumAmountInRange(start, end),
+                ...(previous ? { previousTotal: sumAmountInRange(previous.start, previous.end) } : {})
             }
         }
     ]);
 
-    const result: DashBoard = {
-        currentMonthExpense: response[0]?.total || 0,
-        ...(hasPrevious ? { previousExpense: response[0]?.previousTotal || 0 } : {})
+    const result: DashboardSummary = {
+        total: response[0]?.total || 0,
+        ...(previous ? { previousTotal: response[0]?.previousTotal || 0 } : {})
     }
     res.status(200).json(result);
 }

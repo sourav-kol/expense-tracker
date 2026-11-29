@@ -1,12 +1,12 @@
 import { cn } from "@/src/lib/utils";
-import { getCategoryColor, getCategoryName } from "@/src/helper/categoryHelper";
+import { getCategoryColor } from "@/src/helper/categoryHelper";
+import { useCaptions } from "@/src/hooks/useCaptions";
 
 type DotProps = {
     category: string | number,
     className?: string,
 }
 
-// The category's color swatch on its own (e.g. a chart legend). Decorative: pair it with the name.
 export function CategoryDot({ category, className }: DotProps) {
     return (
         <span
@@ -19,14 +19,13 @@ export function CategoryDot({ category, className }: DotProps) {
 
 type TagProps = {
     category: string | number,
-    // "dot": swatch + name inline, for lists and tables. "chip": pill, for headers.
     variant?: "dot" | "chip",
     className?: string,
 }
 
-// Category name with its color, so the color is never the only cue.
 export default function CategoryTag({ category, variant = "dot", className }: TagProps) {
-    const name = getCategoryName(category);
+    const { categoryName } = useCaptions();
+    const name = categoryName(String(category));
 
     if (variant === "chip") {
         return (
