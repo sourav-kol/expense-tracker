@@ -21,6 +21,9 @@ export const CAPTIONS = {
         clearDates: "Clear dates",
         dateRangeError: "The From date must be on or before the To date.",
         noExpensesYet: "No expenses yet.",
+        amountLeft: "{amount} left",
+        amountOver: "{amount} over",
+        noBudgetRow: "No budget",
     },
     navigation: {
         dashboard: "Dashboard",
@@ -80,8 +83,6 @@ export const CAPTIONS = {
         setBudgets: "Set budgets",
         noBudgetCurrent: "No budget set for {range}",
         noBudgetPast: "No budget was set for this cycle.",
-        amountLeft: "{amount} left",
-        amountOver: "{amount} over",
         ofTotal: "of {amount}",
         usedAria: "Budget used",
         statusOnTrack: "On track",
@@ -98,7 +99,6 @@ export const CAPTIONS = {
         categoryUsedAria: "{category} budget used",
         percentUsed: "{percent}% used",
         amountSpent: "{amount} spent",
-        noBudgetRow: "No budget",
         unbudgetedNote: {
             one: "{amount} was spent in 1 category without a budget ({names}). It isn't included in the totals above.",
             other: "{amount} was spent in {count} categories without a budget ({names}). It isn't included in the totals above.",
@@ -202,9 +202,8 @@ export const CAPTIONS = {
         "7": "Rent & Housing",
         "8": "Health",
         "9": "Travel",
-        "10": "Personal Care",
-        "11": "Gifts & Donations",
-        "12": "Other",
+        "10": "Gifts & Donations",
+        "11": "Other",
     },
 } as const;
 

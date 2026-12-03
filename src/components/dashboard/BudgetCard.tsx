@@ -5,10 +5,10 @@ import { cn } from "@/src/lib/utils";
 import { Button } from "@/src/components/ui/Button";
 import { CategoryDot } from "@/src/components/expense/CategoryTag";
 import { BudgetState, BudgetStatus } from "@/src/helper/budgetHelper";
+import { BUDGET_TONES } from "@/src/helper/budgetTones";
 import { CategoryBudgetRow, CategoryBudgetView, getCategoryBudgetView } from "@/src/helper/categoryBudgetHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
 import { formatLastDay, formatShortDay } from "@/src/helper/dateTimeHelper";
-import { CaptionSelector } from "@/src/constants/captions";
 import { formatCaption, formatCaptionAround } from "@/src/context/CaptionsContext";
 import { useCaptions } from "@/src/hooks/useCaptions";
 
@@ -21,12 +21,6 @@ type Props = {
     isCurrentCycle: boolean,
     onSetBudget: () => void,
 }
-
-const TONES: Record<BudgetState, { selectLabel: CaptionSelector, bar: string, pillBg: string, pillText: string }> = {
-    ok: { selectLabel: c => c.budget.statusOnTrack, bar: "#0D9488", pillBg: "#CCFBF1", pillText: "#115E59" },
-    near: { selectLabel: c => c.budget.statusNearLimit, bar: "#D97706", pillBg: "#FEF3C7", pillText: "#92400E" },
-    over: { selectLabel: c => c.budget.statusOver, bar: "#DC2626", pillBg: "#FEE2E2", pillText: "#991B1B" },
-};
 
 const barWidth = (status: BudgetStatus) => Math.min(100, Math.max(0, status.percent));
 
@@ -73,10 +67,10 @@ function BudgetDetails({ view, rangeEnd, isCurrentCycle }: { view: CategoryBudge
     const { captions } = useCaptions();
     const [expanded, setExpanded] = useState(false);
     const { overall } = view;
-    const tone = TONES[overall.state];
+    const tone = BUDGET_TONES[overall.state];
     const headline = overall.state === "over"
-        ? formatCaption(captions.budget.amountOver, { amount: formatCurrency(overall.overBy) })
-        : formatCaption(captions.budget.amountLeft, { amount: formatCurrency(overall.remaining) });
+        ? formatCaption(captions.common.amountOver, { amount: formatCurrency(overall.overBy) })
+        : formatCaption(captions.common.amountLeft, { amount: formatCurrency(overall.remaining) });
     const Chevron = expanded ? ChevronUp : ChevronDown;
 
     return (
@@ -144,7 +138,7 @@ function ProgressBar({ percent, color, label, size = "sm" }: { percent: number, 
 }
 
 function CountPill({ state, text }: { state: BudgetState, text: string }) {
-    const tone = TONES[state];
+    const tone = BUDGET_TONES[state];
     return (
         <span className="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums" style={{ background: tone.pillBg, color: tone.pillText }}>
             {text}
@@ -155,7 +149,7 @@ function CountPill({ state, text }: { state: BudgetState, text: string }) {
 function CategoryRow({ row }: { row: CategoryBudgetRow }) {
     const { captions, categoryName } = useCaptions();
     const { status } = row;
-    const tone = TONES[status.state];
+    const tone = BUDGET_TONES[status.state];
     const isOver = status.state === "over";
     const name = categoryName(row.category);
     const [beforeSpent, afterSpent] = formatCaptionAround(captions.budget.spentOfBudget, "spent", { budget: formatCurrency(row.budget) });
@@ -177,10 +171,10 @@ function CategoryRow({ row }: { row: CategoryBudgetRow }) {
             <div className="flex items-center justify-between gap-3 text-xs tabular-nums">
                 <span className="text-gray-500">{formatCaption(captions.budget.percentUsed, { percent: Math.round(status.percent) })}</span>
                 {isOver ? (
-                    <span className="font-semibold text-red-700">{formatCaption(captions.budget.amountOver, { amount: formatCurrency(status.overBy) })}</span>
+                    <span className="font-semibold text-red-700">{formatCaption(captions.common.amountOver, { amount: formatCurrency(status.overBy) })}</span>
                 ) : (
                     <span className={status.state === "near" ? "font-semibold" : "text-gray-500"} style={status.state === "near" ? { color: tone.pillText } : undefined}>
-                        {formatCaption(captions.budget.amountLeft, { amount: formatCurrency(status.remaining) })}
+                        {formatCaption(captions.common.amountLeft, { amount: formatCurrency(status.remaining) })}
                     </span>
                 )}
             </div>
@@ -205,12 +199,12 @@ function UnbudgetedRow({ category, spent }: { category: string, spent: number })
                 </span>
             </div>
             {isOver && (
-                <ProgressBar percent={100} color={TONES.over.bar} label={formatCaption(captions.budget.categoryUsedAria, { category: name })} />
+                <ProgressBar percent={100} color={BUDGET_TONES.over.bar} label={formatCaption(captions.budget.categoryUsedAria, { category: name })} />
             )}
             <div className="flex items-center justify-between gap-3 text-xs tabular-nums">
-                <span className="text-gray-500">{captions.budget.noBudgetRow}</span>
+                <span className="text-gray-500">{captions.common.noBudgetRow}</span>
                 {isOver && (
-                    <span className="font-semibold text-red-700">{formatCaption(captions.budget.amountOver, { amount: formatCurrency(spent) })}</span>
+                    <span className="font-semibold text-red-700">{formatCaption(captions.common.amountOver, { amount: formatCurrency(spent) })}</span>
                 )}
             </div>
         </li>

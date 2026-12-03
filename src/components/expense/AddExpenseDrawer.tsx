@@ -22,7 +22,8 @@ import { z } from "zod";
 import { useMemo, useState } from "react";
 import { CATEGORY_KEYS } from "@/src/constants/appConstants";
 import { useCaptions } from "@/src/hooks/useCaptions";
-import { CategoryDot } from "@/src/components/expense/CategoryTag";
+import CategoryOption from "@/src/components/expense/CategoryOption";
+import { useCycleBudgetStatus } from "@/src/hooks/useCycleBudgetStatus";
 
 type Props = {
     open: boolean,
@@ -32,6 +33,7 @@ type Props = {
 
 function AddExpenseDrawer({ open, onSubmit, onClose }: Props) {
     const { captions, categoryName } = useCaptions();
+    const statuses = useCycleBudgetStatus();
 
     const formSchema = useMemo(() => z.object({
         _id: z.string().optional(),
@@ -99,14 +101,16 @@ function AddExpenseDrawer({ open, onSubmit, onClose }: Props) {
                                             <FormLabel>{captions.common.fieldCategory}</FormLabel>
                                             <Select required={true} value={field.value} onValueChange={field.onChange}>
                                                 <FormControl>
-                                                    <SelectTrigger className="w-full">
-                                                        <SelectValue placeholder={captions.addExpense.categoryPlaceholder} />
+                                                    <SelectTrigger className="w-full gap-2 [&>span]:min-w-0 [&>span]:flex-1">
+                                                        <SelectValue placeholder={captions.addExpense.categoryPlaceholder}>
+                                                            {field.value && <CategoryOption category={field.value} status={statuses?.[field.value]} hasBudget={statuses !== null} />}
+                                                        </SelectValue>
                                                     </SelectTrigger>
                                                 </FormControl>
                                                 <SelectContent className="bg-white">
                                                     {CATEGORY_KEYS.map(value => (
-                                                        <SelectItem key={value} className="w-full" value={value}>
-                                                            <span className="flex items-center gap-2"><CategoryDot category={value} className="h-3 w-3 rounded-[3px]" />{categoryName(value)}</span>
+                                                        <SelectItem key={value} className="w-full [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1" value={value} textValue={categoryName(value)}>
+                                                            <CategoryOption category={value} status={statuses?.[value]} hasBudget={statuses !== null} />
                                                         </SelectItem>
                                                     ))}
                                                 </SelectContent>

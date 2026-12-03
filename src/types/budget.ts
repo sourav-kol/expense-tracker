@@ -28,3 +28,11 @@ export type BudgetResponse = {
     budget: Budget | null,
     previous: Budget | null,
 }
+
+export type BudgetSpentItem = BudgetItem & {
+    spent: number,
+}
+
+export type BudgetSpentResponse = {
+    items: BudgetSpentItem[],
+}

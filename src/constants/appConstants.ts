@@ -18,6 +18,6 @@ export const PAGE_SIZE_OPTIONS: number[] = [10, 25, 50, 100];
 
 export const MAX_PAGE_SIZE = 100;
 
-export const CATEGORY_KEYS: readonly string[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
+export const CATEGORY_KEYS: readonly string[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"];
 
 export const MONTH_LABELS: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
