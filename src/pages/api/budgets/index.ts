@@ -1,32 +1,18 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { v4 } from 'uuid';
 import { BudgetModel } from '@/src/model/budget';
-import { Budget, BudgetItem, BudgetKind, BudgetResponse } from '@/src/types';
+import { Budget, BudgetItem, BudgetResponse } from '@/src/types';
 import { withAuth, withDb } from '@/src/helper/authMiddleware';
 import { isCategoryKey } from '@/src/helper/categoryHelper';
 import { MAX_BUDGET_AMOUNT } from '@/src/helper/budgetHelper';
-import { firstValue } from '@/src/helper/apiParsers';
+import { firstValue, parseBudgetPeriod } from '@/src/helper/apiParsers';
 import { CATEGORY_KEYS } from '@/src/constants/appConstants';
 
-const BUDGET_KINDS: BudgetKind[] = ["cycle", "week"];
-const PERIOD_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const DUPLICATE_KEY_ERROR = 11000;
 const MAX_BUDGET_ITEMS = CATEGORY_KEYS.length;
 
 type BudgetApiResponse = BudgetResponse | Budget | string;
-
-const isBudgetKind = (value: unknown): value is BudgetKind =>
-    typeof value === "string" && (BUDGET_KINDS as string[]).includes(value);
-
-const isPeriodKey = (value: unknown): value is string => {
-    if (typeof value !== "string" || !PERIOD_KEY_PATTERN.test(value)) {
-        return false;
-    }
-    const [year, month, day] = value.split("-").map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-};
 
 const toIsoDate = (value: unknown): Date | null => {
     if (typeof value !== "string" || !ISO_DATE_PATTERN.test(value)) {
@@ -65,18 +51,6 @@ const toItems = (value: unknown): ItemsResult => {
     return { items };
 };
 
-type PeriodResult = { kind: BudgetKind, key: string } | { error: string };
-
-const parsePeriod = (kind: unknown, key: unknown): PeriodResult => {
-    if (!isBudgetKind(kind)) {
-        return { error: "Invalid kind: use 'cycle' or 'week'" };
-    }
-    if (!isPeriodKey(key)) {
-        return { error: "Invalid key: use a real date as yyyy-mm-dd" };
-    }
-    return { kind, key };
-};
-
 const retryOnDuplicateKey = async <T,>(run: () => Promise<T>): Promise<T> => {
     try {
         return await run();
@@ -89,7 +63,7 @@ const retryOnDuplicateKey = async <T,>(run: () => Promise<T>): Promise<T> => {
 };
 
 const getBudget = async (req: NextApiRequest, res: NextApiResponse<BudgetApiResponse>) => {
-    const period = parsePeriod(firstValue(req.query.kind), firstValue(req.query.key));
+    const period = parseBudgetPeriod(firstValue(req.query.kind), firstValue(req.query.key));
     if ("error" in period) {
         return res.status(400).json(period.error);
     }
@@ -105,7 +79,7 @@ const getBudget = async (req: NextApiRequest, res: NextApiResponse<BudgetApiResp
 
 const saveBudget = async (req: NextApiRequest, res: NextApiResponse<BudgetApiResponse>) => {
     const { startDate, endDate, items } = req.body ?? {};
-    const period = parsePeriod(req.body?.kind, req.body?.key);
+    const period = parseBudgetPeriod(req.body?.kind, req.body?.key);
     if ("error" in period) {
         return res.status(400).json(period.error);
     }

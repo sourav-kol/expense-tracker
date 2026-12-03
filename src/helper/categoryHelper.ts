@@ -12,9 +12,8 @@ const CATEGORY_COLORS: Record<string, string> = {
     "7": '#881337',
     "8": '#DB2777',
     "9": '#4338CA',
-    "10": '#A21CAF',
-    "11": '#B91C1C',
-    "12": OTHER_COLOR,
+    "10": '#B91C1C',
+    "11": OTHER_COLOR,
 };
 
 export const isCategoryKey = (value: unknown): value is string =>

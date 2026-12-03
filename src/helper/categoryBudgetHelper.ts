@@ -1,4 +1,4 @@
-import { BudgetItem, CategoryTotal } from "@/src/types";
+import { BudgetItem, BudgetSpentItem, CategoryTotal } from "@/src/types";
 import { BudgetStatus, getBudgetStatus } from "@/src/helper/budgetHelper";
 import { CATEGORY_KEYS } from "@/src/constants/appConstants";
 
@@ -58,3 +58,6 @@ export const getCategoryBudgetView = (items: BudgetItem[], spentByCategory: Cate
         unbudgetedRows,
     };
 };
+
+export const getCategoryStatusMap = (items: BudgetSpentItem[]): Record<string, BudgetStatus> =>
+    Object.fromEntries(items.map(item => [item.category, getBudgetStatus(item.spent, item.amount)]));
