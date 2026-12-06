@@ -48,7 +48,7 @@ export const CAPTIONS = {
         lifetimeHintOn: "Showing everything you've ever spent",
         lifetimeHintOff: "",
         lifetimeHeroLabel: "Lifetime",
-        lifetimeSubtitle: "All expenses up to {date}",
+        lifetimeSubtitle: "All expenses since {date}",
         periodLabel: "Period",
         presetToday: "Today",
         presetBilling: "Current billing cycle",
