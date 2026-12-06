@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getDashboardChartData, getDashboardDetails, getDashboardBarChartData } from "@/src/service/dashboard.service";
 import { getBudget, saveBudget } from "@/src/service/budget.service";
 import { CategoryTotal, BarChartData, BudgetItem, BudgetResponse, PeriodRange } from "@/src/types";
-import { formatDateRange, formatShortDayWithYear } from "@/src/helper/dateTimeHelper";
+import { formatDateRange, formatLongDate } from "@/src/helper/dateTimeHelper";
 import { formatCurrency } from "@/src/helper/stringHelper";
 import { CategoryDot } from "@/src/components/expense/CategoryTag";
 import {
@@ -20,6 +20,7 @@ import { useAddExpense } from "@/src/components/expense/AddExpenseProvider";
 import { useCaptions } from "@/src/hooks/useCaptions";
 import { formatCaption, formatCaptionAround } from "@/src/context/CaptionsContext";
 import { CaptionSelector } from "@/src/constants/captions";
+import { FIRST_EXPENSE_DATE } from "@/src/constants/appConstants";
 
 type ResolvedPeriod = {
   selectLabel: CaptionSelector,
@@ -190,7 +191,7 @@ export default function Dashboard() {
             <span className={`text-4xl font-bold tracking-tight tabular-nums transition-opacity ${hasLifetime && lifetimeLoading ? "opacity-60" : ""}`}>
               {hasLifetime ? formatCurrency(lifetimeTotal) : "—"}
             </span>
-            <span className="text-xs text-teal-100">{formatCaption(captions.dashboard.lifetimeSubtitle, { date: formatShortDayWithYear(now) })}</span>
+            <span className="text-xs text-teal-100">{formatCaption(captions.dashboard.lifetimeSubtitle, { date: formatLongDate(FIRST_EXPENSE_DATE) })}</span>
           </section>
 
           <CategoryBreakdown

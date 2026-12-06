@@ -21,3 +21,5 @@ export const MAX_PAGE_SIZE = 100;
 export const CATEGORY_KEYS: readonly string[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"];
 
 export const MONTH_LABELS: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export const FIRST_EXPENSE_DATE = "2024-12-16T13:22:25.195Z";
